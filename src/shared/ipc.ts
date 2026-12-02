@@ -21,7 +21,7 @@ import type {
   ShellProfile
 } from './config'
 import type { AppPrefs, AppPrefsPatch, AuthStatus, AutoResumeReport, PrefsSetResult, UpdateState } from './app'
-import type { AppInfo, HistorySearchHit, HistorySessionInfo, ProjectInfo, SessionEvent } from './events'
+import type { AppInfo, HistorySearchHit, HistorySessionInfo, ProjectInfo, SessionContextInfo, SessionEvent } from './events'
 import type { GitDiff, GitLog, GitStatus } from './git'
 import type { CavemanState, LimitsState } from './limits'
 import type { ClaudeCliStatus, ClaudeCliUpdateResult } from './claude-cli'
@@ -102,7 +102,9 @@ export const HistorySearchSchema = z.object({ query: z.string().trim().min(2).ma
 export type HistorySearchArgs = z.infer<typeof HistorySearchSchema>
 export const HistoryDeleteSchema = z.object({ sessionId: z.string().min(1), cwd: z.string().optional() })
 export const HistoryRenameSchema = z.object({ sessionId: z.string().min(1), title: z.string().trim().min(1).max(200), cwd: z.string().optional() })
-export const HistorySummarizeSchema = z.object({ sessionId: z.string().min(1), cwd: z.string().min(1) })
+/** `memory`: bullets for CLAUDE.md. `handoff`: where the work stands, to carry on in a fresh session. */
+export const HistorySummarizeSchema = z.object({ sessionId: z.string().min(1), cwd: z.string().min(1), kind: z.enum(['memory', 'handoff']).optional() })
+export const HistoryContextInfoSchema = z.object({ sessionId: z.string().min(1), cwd: z.string().min(1) })
 export const HistorySaveSummarySchema = z.object({ cwd: z.string().min(1), title: z.string().min(1).max(200), summary: z.string().min(1).max(20000) })
 
 // ---- P2: config / settings ----
@@ -326,6 +328,7 @@ export const AppPrefsPatchSchema = z
     toolCardsExpanded: Flag,
     costAlertUsd: z.number().min(0).max(100000),
     idleCompact: Flag,
+    resumeAsSummary: Flag,
     ultraSaver: Flag,
     ultraSaverParts: z.object({ caveman: Flag, model: Flag, compact: Flag }).partial().strict(),
     ultraSaverConfig: z
@@ -488,8 +491,10 @@ export interface ClaudriftApi {
     /** Permanently deletes the session transcript. */
     delete(args: z.infer<typeof HistoryDeleteSchema>): Promise<void>
     rename(args: z.infer<typeof HistoryRenameSchema>): Promise<void>
-    /** Model-written memory bullets for the session (one model call). */
+    /** Model-written memory bullets (or, with kind 'handoff', where the work stands) for the session: one model call. */
     summarize(args: z.infer<typeof HistorySummarizeSchema>): Promise<string>
+    /** What resuming the session would carry: its context size and last activity. Reads the transcript; no model call. */
+    contextInfo(args: z.infer<typeof HistoryContextInfoSchema>): Promise<SessionContextInfo>
     /** Appends the summary to the project's CLAUDE.md; resolves to the file path. */
     saveSummary(args: z.infer<typeof HistorySaveSummarySchema>): Promise<string>
   }

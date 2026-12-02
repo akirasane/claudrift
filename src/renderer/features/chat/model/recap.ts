@@ -141,7 +141,12 @@ export function buildRecap(conv: ConvState, maxFiles = 4): Recap | undefined {
  * prompt cache has lapsed this is far cheaper than re-reading its whole context. It is a draft, never sent for you.
  */
 export function recapPrompt(r: Recap): string {
-  const lines = ['Continuing from an earlier chat in this project. Where it stood:']
+  return `Continuing from an earlier chat in this project. Where it stood:\n${recapBullets(r)}\n\nNext: `
+}
+
+/** The recap as plain bullets, without a heading: also the fallback summary when no model call is possible. */
+export function recapBullets(r: Recap): string {
+  const lines: string[] = []
   if (r.started) lines.push(`- Started with: ${r.started}`)
   if (r.lastAsk) lines.push(`- Last request: ${r.lastAsk}`)
   if (r.lastReply) lines.push(`- Your last reply: ${r.lastReply}`)
@@ -151,7 +156,7 @@ export function recapPrompt(r: Recap): string {
     lines.push(`- Tasks: ${t.done}/${t.total} done${detail}`)
   }
   if (r.files.length > 0) lines.push(`- Files edited: ${r.files.join(', ')}${r.moreFiles > 0 ? ` and ${r.moreFiles} more` : ''}`)
-  return `${lines.join('\n')}\n\nNext: `
+  return lines.join('\n')
 }
 
 /** Whether the prompt cache is gone and what re-reading the context will cost. Undefined when it does not matter. */

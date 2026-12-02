@@ -48,6 +48,12 @@ export interface AppPrefs {
    * coming back does not re-read the whole context at full price. Spends tokens while you are away. Off by default.
    */
   idleCompact: boolean
+  /**
+   * Opening a large old chat (80k+ tokens, prompt cache expired) and sending a message continues from a model-written
+   * summary in a fresh session, instead of re-reading the whole old context at full price. Each chat can still choose
+   * to resume everything. On by default.
+   */
+  resumeAsSummary: boolean
   /** Ultra token-saver mode for new sessions (see shared/saver.ts). */
   ultraSaver: boolean
   ultraSaverParts: SaverParts
@@ -78,6 +84,7 @@ export const DEFAULT_PREFS: AppPrefs = {
   toolCardsExpanded: false,
   costAlertUsd: 0,
   idleCompact: false,
+  resumeAsSummary: true,
   ultraSaver: false,
   ultraSaverParts: { ...DEFAULT_SAVER_PARTS },
   ultraSaverConfig: { ...DEFAULT_SAVER_CONFIG }
@@ -98,6 +105,7 @@ export type AppPrefsPatch = {
   toolCardsExpanded?: boolean
   costAlertUsd?: number
   idleCompact?: boolean
+  resumeAsSummary?: boolean
   ultraSaver?: boolean
   ultraSaverParts?: Partial<SaverParts>
   ultraSaverConfig?: Partial<SaverConfig>

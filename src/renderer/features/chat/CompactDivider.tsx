@@ -11,7 +11,7 @@ export function compactProgress(elapsedMs: number): number {
   return 0.94 * (1 - Math.exp(-elapsedMs / 9000))
 }
 
-function CompactProgress(): React.JSX.Element {
+function CompactProgress({ label = 'Compacting conversation...' }: { label?: string }): React.JSX.Element {
   const [elapsed, setElapsed] = useState(0)
   useEffect(() => {
     const start = Date.now()
@@ -23,14 +23,14 @@ function CompactProgress(): React.JSX.Element {
     <div role="status" data-testid="compact-active" className="ccw-fade-in my-1 flex flex-col gap-1.5 text-sm">
       <span className="flex items-center gap-1.5">
         <Minimize2 size={13} className="text-accent-text" aria-hidden />
-        <span className="ccw-shimmer-text">Compacting conversation...</span>
+        <span className="ccw-shimmer-text">{label}</span>
         <span className="ml-auto font-mono text-xs tabular-nums text-fg-3">
           {pct}% · {Math.floor(elapsed / 1000)}s
         </span>
       </span>
       <span
         role="progressbar"
-        aria-label="Compacting conversation"
+        aria-label={label}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
@@ -45,8 +45,36 @@ function CompactProgress(): React.JSX.Element {
   )
 }
 
+/**
+ * Marks where a large old chat was left behind: the session carries on fresh from a summary. The old messages stay
+ * above for reading; the summary is what the model was given in their place.
+ */
+function ResetDivider({ item }: { item: CompactItem }): React.JSX.Element {
+  if (item.active) return <CompactProgress label="Summarizing the earlier chat..." />
+  const pre = item.preTokens ?? 0
+  const post = item.postTokens
+  return (
+    <div role="status" data-testid="compact-reset" className="ccw-pop my-1 flex flex-col gap-1.5 text-sm text-fg-2">
+      <span className="flex items-center gap-1.5">
+        <Minimize2 size={13} className="text-accent-text" aria-hidden />
+        <span>
+          Continuing from a summary of the earlier chat
+          {pre > 0 ? `: ${k(pre)}${post !== undefined ? ` → ~${k(post)}` : ''} tokens` : ''}
+        </span>
+      </span>
+      {item.summary && (
+        <details data-testid="compact-reset-summary" className="text-xs text-fg-3">
+          <summary className="cursor-pointer select-none hover:text-fg-2">Show the summary</summary>
+          <div className="mt-1 whitespace-pre-wrap rounded-md border border-border bg-bg-1 px-3 py-2 text-fg-2">{item.summary}</div>
+        </details>
+      )}
+    </div>
+  )
+}
+
 /** Marks where the conversation was compacted: a squeezing bar while it runs, then a before / after bar. */
 export function CompactDivider({ item }: { item: CompactItem }): React.JSX.Element {
+  if (item.reset) return <ResetDivider item={item} />
   if (item.active) {
     return <CompactProgress />
   }

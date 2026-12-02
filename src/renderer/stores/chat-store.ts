@@ -11,6 +11,8 @@ import {
   reduceAll,
   resolvePermission
 } from '@/features/chat/model/reducer'
+import { estimateTokens, handoffPrompt, shouldSummarizeResume } from '@/features/chat/model/handoff'
+import { buildRecap, recapBullets } from '@/features/chat/model/recap'
 import { selectIsRunning, selectRunningTasks } from '@/features/chat/model/selectors'
 import type { ChatTarget, ConvState } from '@/features/chat/model/types'
 import { isBypass, modeLabel } from '@/features/chat/mode/modes'
@@ -44,6 +46,9 @@ interface ChatState {
   /** Token saver per chat: the choice on a draft, then what the started session used. Missing = follow the app default. */
   savers: Record<string, boolean>
   setSaver: (convId: string, on: boolean) => void
+  /** Chats set to resume with their full history even when it is large and its prompt cache has lapsed. */
+  resumeFull: Record<string, boolean>
+  setResumeFull: (convId: string, on: boolean) => void
   /** Composer text per conversation (P4 D2); survives tab switches, not restarts. */
   drafts: Record<string, string>
   /** Images attached to the unsent message, per conversation. */
@@ -206,6 +211,63 @@ export const useChatStore = create<ChatState>((set, get) => {
     })
   }
 
+  /**
+   * A big old session whose prompt cache has lapsed is not resumed: re-reading all of it would be a full-price rewrite.
+   * Its summary (what was done, what is still open) goes in front of the user's message in a fresh session instead.
+   * The old messages stay on screen. Returns the summary, or undefined to resume as usual (small or recent session, the
+   * preference off, the chat set to resume everything, or nothing that can be summarized).
+   */
+  const planResume = async (convId: string, c: ConvState): Promise<string | undefined> => {
+    const sessionId = c.resumeSessionId
+    const api = window.claudrift?.history
+    if (!sessionId || !api?.contextInfo || get().resumeFull[convId]) return undefined
+    let markerId: string | undefined
+    const dropMarker = (): void => {
+      if (markerId) patch(convId, (x) => ({ ...x, items: x.items.filter((i) => i.id !== markerId) }))
+    }
+    try {
+      const prefs = await window.claudrift?.prefs?.get?.()
+      if (prefs?.resumeAsSummary === false) return undefined
+      const info = await api.contextInfo({ sessionId, cwd: c.cwd })
+      if (!shouldSummarizeResume(info, Date.now())) return undefined
+      // The divider goes in front of the message just added, with a progress bar while the summary is written.
+      patch(convId, (x) => {
+        const seq = x.seq + 1
+        markerId = `i${seq}`
+        const last = x.items[x.items.length - 1]
+        const marker = { kind: 'compact' as const, id: markerId, active: true, reset: true as const }
+        return { ...x, seq, items: last ? [...x.items.slice(0, -1), marker, last] : [...x.items, marker] }
+      })
+      let summary = ''
+      try {
+        summary = (await api.summarize({ sessionId, cwd: c.cwd, kind: 'handoff' })).trim()
+      } catch {
+        /* fall back to a local recap below */
+      }
+      if (!summary) {
+        const recap = buildRecap(c)
+        summary = recap ? recapBullets(recap) : ''
+      }
+      if (!summary) {
+        dropMarker()
+        return undefined
+      }
+      const id = markerId
+      patch(convId, (x) => ({
+        ...x,
+        items: x.items.map((i) =>
+          i.id === id
+            ? { kind: 'compact' as const, id: i.id, active: false, reset: true as const, trigger: 'auto' as const, summary, ...(info.tokens ? { preTokens: info.tokens } : {}), postTokens: estimateTokens(summary) }
+            : i
+        )
+      }))
+      return summary
+    } catch {
+      dropMarker()
+      return undefined
+    }
+  }
+
   /** The init echo is the truth. A mismatch with what start asked for gets a toast, and the UI follows the engine. */
   const verifyStartMode = (convId: string, engine: string | undefined): void => {
     const asked = startRequested.get(convId)
@@ -239,6 +301,8 @@ export const useChatStore = create<ChatState>((set, get) => {
     localToConv: {},
     modes: {},
     draftModels: {},
+    resumeFull: {},
+    setResumeFull: (convId, on) => set((s) => ({ resumeFull: { ...s.resumeFull, [convId]: on } })),
     savers: {},
     setSaver: (convId, on) => set((s) => (s.convs[convId]?.localId ? s : { savers: { ...s.savers, [convId]: on } })),
     drafts: {},
@@ -364,7 +428,9 @@ export const useChatStore = create<ChatState>((set, get) => {
         void _q
         const { [convId]: _sv, ...savers } = s.savers
         void _sv
-        return { convs, localToConv, drafts, draftImages, lastActive, queues, savers }
+        const { [convId]: _rf, ...resumeFull } = s.resumeFull
+        void _rf
+        return { convs, localToConv, drafts, draftImages, lastActive, queues, savers, resumeFull }
       }),
 
     seedFromHistory: (convId, events) => patch(convId, (c) => reduceAll(c, events, Date.now())),
@@ -429,18 +495,27 @@ export const useChatStore = create<ChatState>((set, get) => {
           const model = get().draftModels[convId]
           const saver = get().savers[convId]
           const extraDirs = useExtraDirs.getState().dirsFor(c.cwd)
+          const summary = c.resumeSessionId ? await planResume(convId, c) : undefined
           const { localId } = await window.claudrift.session.start({
             cwd: c.cwd,
-            prompt: text,
+            prompt: summary ? handoffPrompt(summary, text) : text,
             messageId,
             ...(extraDirs.length ? { additionalDirectories: extraDirs } : {}),
             ...(images?.length ? { images } : {}),
-            ...(c.resumeSessionId ? { resumeId: c.resumeSessionId } : {}),
+            ...(c.resumeSessionId && !summary ? { resumeId: c.resumeSessionId } : {}),
             ...(mode ? { permissionMode: mode } : {}),
             ...(model && model !== 'default' ? { model } : {}),
             ...(saver !== undefined ? { saver } : {})
           })
           get().bindLocalId(convId, localId)
+          // A chat continued from a summary is a new session now: later suspends resume that one, not the old transcript.
+          if (summary) {
+            patch(convId, (x) => {
+              const { resumeSessionId: _r, ...rest } = x
+              void _r
+              return rest
+            })
+          }
           // Pin what this chat started with, so its Saver chip keeps showing it if the app default changes later.
           if (saver === undefined) {
             void Promise.resolve(window.claudrift.prefs?.get())

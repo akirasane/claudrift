@@ -25,6 +25,8 @@ export interface RawSessionMessage {
   session_id: string
   message: unknown
   parent_tool_use_id: string | null
+  /** ISO time of the entry (the SDK includes it; older fixtures may not). */
+  timestamp?: string
 }
 
 export interface HistoryApi {

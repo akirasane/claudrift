@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs'
-import type { HistorySessionInfo, ProjectInfo, SessionEvent } from '../../shared/events'
+import type { HistorySessionInfo, ProjectInfo, SessionContextInfo, SessionEvent } from '../../shared/events'
 import { normalizeCwdKey } from '../paths'
-import { appendSummary, summarizeWithSdk, transcriptText, type SummarizeFn } from './session-summary'
-import { loadSdkHistory, mapHistoryMessages, type HistoryApi, type RawSessionInfo } from './sdk-history'
+import { sessionContext } from './session-context'
+import { appendSummary, summarizeWithSdk, transcriptText, type SummarizeFn, type SummaryKind } from './session-summary'
+import { loadSdkHistory, mapHistoryMessages, type HistoryApi, type RawSessionInfo, type RawSessionMessage } from './sdk-history'
 
 export interface HistoryServiceDeps {
   api?: () => Promise<HistoryApi>
@@ -102,15 +103,27 @@ export class HistoryService {
     await api.renameSession(sessionId, title, cwd ? { dir: cwd } : undefined)
   }
 
-  /** Model-written memory bullets for a session. Throws when the session has no text to summarize. */
-  async summarize(sessionId: string, cwd: string): Promise<string> {
+  private async messages(sessionId: string, cwd: string): Promise<RawSessionMessage[]> {
     const api = await this.getApi()
     let msgs = await api.getSessionMessages(sessionId, { dir: cwd })
     if (msgs.length === 0) msgs = await api.getSessionMessages(sessionId)
-    const transcript = transcriptText(msgs)
+    return msgs
+  }
+
+  /**
+   * Model-written summary of a session: durable memory bullets (default) or, for 'handoff', where the work stands.
+   * Throws when the session has no text to summarize.
+   */
+  async summarize(sessionId: string, cwd: string, kind: SummaryKind = 'memory'): Promise<string> {
+    const transcript = transcriptText(await this.messages(sessionId, cwd))
     if (!transcript) throw new Error('This session has no conversation text to summarize')
     const claudePath = this.claudePath()
-    return this.summarizeFn(transcript, { cwd, ...(claudePath ? { claudePath } : {}) })
+    return this.summarizeFn(transcript, { cwd, kind, ...(claudePath ? { claudePath } : {}) })
+  }
+
+  /** The context a saved session would carry on resume, and when it was last used. Reads the transcript; no model call. */
+  async contextInfo(sessionId: string, cwd: string): Promise<SessionContextInfo> {
+    return sessionContext(await this.messages(sessionId, cwd))
   }
 
   /** Appends the (possibly edited) summary to the project's CLAUDE.md; returns the file path. */

@@ -83,3 +83,43 @@ describe('HistoryService.load', () => {
     expect(spy).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('HistoryService.contextInfo and summarize kinds', () => {
+  const msgs: RawSessionMessage[] = [
+    { type: 'user', uuid: 'u1', session_id: 's-x', message: { content: 'hi' }, parent_tool_use_id: null, timestamp: '2026-11-01T10:00:00.000Z' },
+    {
+      type: 'assistant',
+      uuid: 'a1',
+      session_id: 's-x',
+      message: { content: [{ type: 'text', text: 'hello' }], usage: { input_tokens: 2, cache_read_input_tokens: 150_000, cache_creation_input_tokens: 300 } },
+      parent_tool_use_id: null,
+      timestamp: '2026-11-01T10:01:00.000Z'
+    }
+  ]
+  const api = (): HistoryApi => ({
+    async listSessions() {
+      return []
+    },
+    async getSessionMessages() {
+      return msgs
+    },
+    async deleteSession() {},
+    async renameSession() {}
+  })
+
+  it('reports what resuming would carry, without a model call', async () => {
+    const summarize = vi.fn()
+    const s = new HistoryService({ api: async () => api(), summarize })
+    expect(await s.contextInfo('s-x', 'C:\\p')).toEqual({ tokens: 150_302, lastActivity: Date.parse('2026-11-01T10:01:00.000Z') })
+    expect(summarize).not.toHaveBeenCalled()
+  })
+
+  it('passes the summary kind through, defaulting to memory', async () => {
+    const summarize = vi.fn(async () => '- ok')
+    const s = new HistoryService({ api: async () => api(), summarize })
+    await s.summarize('s-x', 'C:\\p')
+    await s.summarize('s-x', 'C:\\p', 'handoff')
+    expect(summarize.mock.calls[0]![1]).toMatchObject({ kind: 'memory' })
+    expect(summarize.mock.calls[1]![1]).toMatchObject({ kind: 'handoff' })
+  })
+})

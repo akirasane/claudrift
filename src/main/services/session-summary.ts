@@ -32,18 +32,29 @@ export function transcriptText(msgs: RawSessionMessage[], maxChars = MAX_CHARS):
   return `${all.slice(0, head)}\n\n[... middle of the conversation omitted ...]\n\n${all.slice(all.length - (maxChars - head))}`
 }
 
-const INSTRUCTIONS =
-  'Summarize the conversation below as durable project memory for a future session. Write 5 to 12 short markdown bullets: ' +
-  'decisions made, conventions or preferences stated, key files and commands, open problems or next steps. ' +
-  'Leave out chit-chat and anything transient. Output only the bullets.'
+/** `memory`: durable bullets for CLAUDE.md. `handoff`: where the work stands, for a fresh session to carry on from. */
+export type SummaryKind = 'memory' | 'handoff'
 
-export type SummarizeFn = (transcript: string, ctx: { cwd: string; claudePath?: string }) => Promise<string>
+const INSTRUCTIONS: Record<SummaryKind, string> = {
+  memory:
+    'Summarize the conversation below as durable project memory for a future session. Write 5 to 12 short markdown bullets: ' +
+    'decisions made, conventions or preferences stated, key files and commands, open problems or next steps. ' +
+    'Leave out chit-chat and anything transient. Output only the bullets.',
+  handoff:
+    'Summarize the conversation below so a new session can pick up exactly where this one stopped. Write short markdown bullets ' +
+    'under these bold headings, leaving out any heading with nothing to say: **Goal**, **Done**, **Still open** (unfinished work, ' +
+    'failing tests, questions waiting on the user, and the very next step), **Key files and commands**, **Decisions and preferences**. ' +
+    'Be concrete: name files, functions and commands. Weight the most recent part of the conversation most. ' +
+    'At most 250 words. Output only the headings and bullets.'
+}
+
+export type SummarizeFn = (transcript: string, ctx: { cwd: string; claudePath?: string; kind?: SummaryKind }) => Promise<string>
 
 /** One text-only model call through the SDK. Writes no transcript of its own. */
 export const summarizeWithSdk: SummarizeFn = async (transcript, ctx) => {
   const sdk = await import('@anthropic-ai/claude-agent-sdk')
   const q = sdk.query({
-    prompt: `${INSTRUCTIONS}\n\n<conversation>\n${transcript}\n</conversation>`,
+    prompt: `${INSTRUCTIONS[ctx.kind ?? 'memory']}\n\n<conversation>\n${transcript}\n</conversation>`,
     options: {
       cwd: tmpdir(),
       maxTurns: 1,

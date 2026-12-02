@@ -151,6 +151,14 @@ export interface HistorySessionInfo {
   fileSize?: number
 }
 
+/** How big a saved session's context is and when it was last used: what resuming it would cost. */
+export interface SessionContextInfo {
+  /** Tokens the last request of the session carried (input + cache). Missing when the transcript has no usage. */
+  tokens?: number
+  /** ms since the epoch of the session's last message. */
+  lastActivity?: number
+}
+
 /** A saved transcript that contains the searched text. */
 export interface HistorySearchHit {
   sessionId: string

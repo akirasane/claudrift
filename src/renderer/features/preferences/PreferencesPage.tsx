@@ -645,7 +645,7 @@ export function PreferencesPage(): React.JSX.Element {
             <Section id="chat" title="Conversation">
               <Row
                 label="Expand tool cards by default"
-                hint="Edit, Read, Bash and other tool calls show their full body. Off keeps them collapsed to one line; click a card to open it."
+                hint="Edit, Read, Bash and other tool calls show their full body, and runs of tool calls start unfolded. Off keeps each run folded into one line and each card collapsed; click to open."
                 htmlFor="tool-cards-expanded"
               >
                 <Toggle
@@ -661,6 +661,13 @@ export function PreferencesPage(): React.JSX.Element {
                 htmlFor="cost-alert"
               >
                 <CostAlertInput value={prefs.costAlertUsd ?? 0} onCommit={(v) => void set({ costAlertUsd: v })} />
+              </Row>
+              <Row
+                label="Continue large old chats from a summary"
+                hint="Opening an old chat of 80k+ tokens whose prompt cache has expired, and sending a message, starts a fresh session from a short summary (what was done, what is still open) instead of re-reading the whole old context at full price. The old transcript stays on screen and on disk, and each chat can choose to resume everything instead. Costs one small model call."
+                htmlFor="resume-as-summary"
+              >
+                <Toggle id="resume-as-summary" checked={prefs.resumeAsSummary ?? true} data-testid="resume-as-summary" onCheckedChange={(v) => void set({ resumeAsSummary: v })} />
               </Row>
               <Row
                 label="Compact big idle chats"

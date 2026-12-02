@@ -17,6 +17,7 @@ export const IpcChannels = {
   historyDelete: 'history:delete',
   historyRename: 'history:rename',
   historySummarize: 'history:summarize',
+  historyContextInfo: 'history:contextInfo',
   historySaveSummary: 'history:saveSummary',
   appInfo: 'app:info',
   appRelaunchElevated: 'app:relaunchElevated',

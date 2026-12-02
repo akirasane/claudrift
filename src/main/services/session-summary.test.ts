@@ -68,7 +68,7 @@ describe('HistoryService delete / summarize', () => {
     const summarize = vi.fn(async () => '- bullet')
     const svc = new HistoryService({ api: async () => api([msg('user', 'hello')]), summarize, claudePath: () => 'claude.exe' })
     expect(await svc.summarize('s1', 'C:\p')).toBe('- bullet')
-    expect(summarize).toHaveBeenCalledWith('User: hello', { cwd: 'C:\p', claudePath: 'claude.exe' })
+    expect(summarize).toHaveBeenCalledWith('User: hello', { cwd: 'C:\p', kind: 'memory', claudePath: 'claude.exe' })
     const empty = new HistoryService({ api: async () => api([]), summarize })
     await expect(empty.summarize('s1', 'C:\p')).rejects.toThrow(/no conversation text/)
   })

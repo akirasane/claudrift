@@ -49,6 +49,7 @@ const api: ClaudriftApi = {
     delete: (args) => ipcRenderer.invoke(IpcChannels.historyDelete, args),
     rename: (args) => ipcRenderer.invoke(IpcChannels.historyRename, args),
     summarize: (args) => ipcRenderer.invoke(IpcChannels.historySummarize, args),
+    contextInfo: (args) => ipcRenderer.invoke(IpcChannels.historyContextInfo, args),
     saveSummary: (args) => ipcRenderer.invoke(IpcChannels.historySaveSummary, args)
   },
   app: {

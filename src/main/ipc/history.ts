@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron'
 import {
+  HistoryContextInfoSchema,
   HistoryDeleteSchema,
   HistoryListSchema,
   HistoryLoadSchema,
@@ -9,7 +10,7 @@ import {
   HistorySummarizeSchema,
   IpcChannels
 } from '../../shared/ipc'
-import type { HistorySearchHit, HistorySessionInfo, ProjectInfo, SessionEvent } from '../../shared/events'
+import type { HistorySearchHit, HistorySessionInfo, ProjectInfo, SessionContextInfo, SessionEvent } from '../../shared/events'
 import { HistoryService } from '../services/history-service'
 import { HistorySearchService } from '../services/history-search'
 import type { Disposer } from './dispose'
@@ -41,7 +42,11 @@ export function registerHistoryIpc(
   })
   ipcMain.handle(IpcChannels.historySummarize, (_e, raw: unknown): Promise<string> => {
     const a = HistorySummarizeSchema.parse(raw)
-    return service.summarize(a.sessionId, a.cwd)
+    return service.summarize(a.sessionId, a.cwd, a.kind)
+  })
+  ipcMain.handle(IpcChannels.historyContextInfo, (_e, raw: unknown): Promise<SessionContextInfo> => {
+    const a = HistoryContextInfoSchema.parse(raw)
+    return service.contextInfo(a.sessionId, a.cwd)
   })
   ipcMain.handle(IpcChannels.historySaveSummary, (_e, raw: unknown): Promise<string> => {
     const a = HistorySaveSummarySchema.parse(raw)
@@ -55,6 +60,7 @@ export function registerHistoryIpc(
     IpcChannels.historyDelete,
     IpcChannels.historyRename,
     IpcChannels.historySummarize,
+    IpcChannels.historyContextInfo,
     IpcChannels.historySaveSummary
   )
 }
