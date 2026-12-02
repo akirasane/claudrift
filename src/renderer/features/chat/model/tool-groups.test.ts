@@ -14,9 +14,10 @@ describe('groupRows', () => {
   it('folds consecutive calls into one group, even a single call', () => {
     const rows = groupRows([user('u'), tool('a'), tool('b'), asst('x'), tool('c')], tools, standalone)
     expect(rows.map((r) => r.kind)).toEqual(['item', 'group', 'item', 'group'])
-    const [, g1, , g2] = rows
-    expect(g1!.kind === 'group' && g1.items.map((i) => i.toolUseId)).toEqual(['a', 'b'])
-    expect(g2!.kind === 'group' && g2.items.map((i) => i.toolUseId)).toEqual(['c'])
+    const g1 = rows[1]!
+    const g2 = rows[3]!
+    expect(g1.kind === 'group' && g1.items.map((i) => i.toolUseId)).toEqual(['a', 'b'])
+    expect(g2.kind === 'group' && g2.items.map((i) => i.toolUseId)).toEqual(['c'])
   })
 
   it('keys a group by its first call, so the key survives growth', () => {
@@ -60,7 +61,8 @@ describe('reuseRows', () => {
   it('replaces a group that grew', () => {
     const first = groupRows([tool('a')], tools, standalone)
     const next = reuseRows(first, groupRows([tool('a'), tool('b')], tools, standalone))
-    expect(next[0]).not.toBe(first[0])
-    expect(next[0]!.kind === 'group' && next[0].items).toHaveLength(2)
+    const grown = next[0]!
+    expect(grown).not.toBe(first[0])
+    expect(grown.kind === 'group' && grown.items).toHaveLength(2)
   })
 })

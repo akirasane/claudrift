@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import sessions from '../../../tests/fixtures/history/sessions.json'
 import messages from '../../../tests/fixtures/history/messages.json'
 import { HistoryService } from './history-service'
+import type { SummarizeFn } from './session-summary'
 import { normalizeCwdKey } from '../paths'
 import type { HistoryApi, RawSessionInfo, RawSessionMessage } from './sdk-history'
 
@@ -115,7 +116,7 @@ describe('HistoryService.contextInfo and summarize kinds', () => {
   })
 
   it('passes the summary kind through, defaulting to memory', async () => {
-    const summarize = vi.fn(async () => '- ok')
+    const summarize = vi.fn<SummarizeFn>(async () => '- ok')
     const s = new HistoryService({ api: async () => api(), summarize })
     await s.summarize('s-x', 'C:\\p')
     await s.summarize('s-x', 'C:\\p', 'handoff')
