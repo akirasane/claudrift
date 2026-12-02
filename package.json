@@ -1,7 +1,7 @@
 {
   "name": "claudrift",
   "productName": "Claudrift",
-  "version": "0.29.1",
+  "version": "0.30.0",
   "private": true,
   "description": "Electron desktop wrapper for Claude Code",
   "main": "./out/main/index.js",
