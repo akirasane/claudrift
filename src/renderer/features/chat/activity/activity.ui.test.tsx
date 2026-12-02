@@ -323,6 +323,9 @@ describe('ToolCard live duration', () => {
     c = reduce(c, { t: 'tool_use', toolUseId: 'b1', name: 'Bash', input: { command: 'sleep 9' } }, T0)
     put(c)
     render(<ChatView target={target} />)
+    // the running call is the folded group's live step; open the group to see its card's clock
+    expect(screen.getByTestId('tool-group-live')).toHaveTextContent('sleep 9')
+    fireEvent.click(screen.getByTestId('tool-group-toggle'))
     expect(screen.getByTestId('tool-elapsed')).toHaveTextContent('0s')
     await tick(5000)
     expect(screen.getByTestId('tool-elapsed')).toHaveTextContent('5s')

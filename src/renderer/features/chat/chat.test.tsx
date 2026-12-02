@@ -63,9 +63,12 @@ describe('ChatView with fixtures', () => {
     expect(screen.getByText('Let me think.')).toBeInTheDocument()
   })
 
-  it('renders a tool item through ToolCard by id', async () => {
+  it('folds tool calls into one row that opens to a ToolCard per call', async () => {
     seed(eventFixtures.toolEditTurn)
     render(<ChatView target={target} />)
+    const toggle = (await screen.findAllByTestId('tool-group-toggle'))[0]!
+    expect(screen.queryAllByTestId('tool-card')).toHaveLength(0)
+    fireEvent.click(toggle)
     expect((await screen.findAllByTestId('tool-card')).length).toBeGreaterThan(0)
   })
 

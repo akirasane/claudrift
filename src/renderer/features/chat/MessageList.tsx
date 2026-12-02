@@ -5,12 +5,13 @@ import { cn } from '@/lib/cn'
 import { useChatStore } from '@/stores/chat-store'
 import { FirstRunCard } from '@/features/onboarding/FirstRunCard'
 import { ItemView } from './ItemView'
-import { selectTopLevelItems } from './model/selectors'
-import type { ChatItem } from './model/types'
+import { selectRows } from './model/selectors'
+import type { ChatRow } from './model/tool-groups'
+import { ToolGroup } from './tools/ToolGroup'
 
 const GAP = 14
 const STICK_PX = 48
-const EMPTY: ChatItem[] = []
+const EMPTY: ChatRow[] = []
 
 /**
  * Virtualized stream. Content is max 760 wide with 24px side padding and a 14px gap. Sticks to the bottom while
@@ -21,7 +22,7 @@ export function MessageList({ convId, cwd }: { convId: string; cwd?: string }): 
   const items =
     useChatStore((s) => {
       const c = s.convs[convId]
-      return c ? selectTopLevelItems(c) : undefined
+      return c ? selectRows(c) : undefined
     }) ?? EMPTY
   const hasQueryClient = !!React.useContext(QueryClientContext)
   const scrollRef = React.useRef<HTMLDivElement>(null)
@@ -31,9 +32,9 @@ export function MessageList({ convId, cwd }: { convId: string; cwd?: string }): 
   const initialized = React.useRef(false)
 
   for (const it of items) {
-    if (!seen.current.has(it.id)) {
-      seen.current.add(it.id)
-      if (initialized.current) animated.current.add(it.id)
+    if (!seen.current.has(it.key)) {
+      seen.current.add(it.key)
+      if (initialized.current) animated.current.add(it.key)
     }
   }
   React.useEffect(() => {
@@ -49,7 +50,7 @@ export function MessageList({ convId, cwd }: { convId: string; cwd?: string }): 
     estimateSize: () => 96,
     overscan: 6,
     gap: GAP,
-    getItemKey: (i) => items[i]?.id ?? i
+    getItemKey: (i) => items[i]?.key ?? i
   })
 
   const total = virtualizer.getTotalSize()
@@ -107,11 +108,15 @@ export function MessageList({ convId, cwd }: { convId: string; cwd?: string }): 
                 >
                   <div
                     className={cn(
-                      animated.current.has(item.id) && 'ccw-item-in',
-                      'parentToolUseId' in item && item.parentToolUseId && 'pl-4'
+                      animated.current.has(item.key) && 'ccw-item-in',
+                      item.kind === 'item' && 'parentToolUseId' in item.item && item.item.parentToolUseId && 'pl-4'
                     )}
                   >
-                    <ItemView convId={convId} item={item} />
+                    {item.kind === 'group' ? (
+                      <ToolGroup convId={convId} groupKey={item.key} items={item.items} />
+                    ) : (
+                      <ItemView convId={convId} item={item.item} />
+                    )}
                   </div>
                 </div>
               )

@@ -1,3 +1,4 @@
+import { groupRows, reuseRows, type ChatRow } from './tool-groups'
 import type { ChatItem, ConvState, PendingPermission, TaskView, ToolCallView, TurnActivity } from './types'
 
 export const selectItems = (c: ConvState): ChatItem[] => c.items
@@ -64,6 +65,26 @@ export function selectTopLevelItems(c: ConvState): ChatItem[] {
   const keep = hit && shallowEq(hit.result, result) ? hit.result : result
   topCache.set(c.items, { tools: c.tools, result: keep })
   return keep
+}
+
+/** Tools the reader must see on their own row: subagents and questions to the user. */
+const isStandaloneTool = (name: string): boolean => isAgentTool(name) || name === 'AskUserQuestion' || name === 'ExitPlanMode'
+
+const lastRows = new Map<string, ChatRow[]>()
+const rowsCache = new WeakMap<ChatItem[], { tools: ConvState['tools']; rows: ChatRow[] }>()
+
+/**
+ * The stream's rows: top-level items with each run of tool calls folded into one row. A selector runs on every store
+ * update, so the result is cached on its inputs and reuses unchanged rows when they do change.
+ */
+export function selectRows(c: ConvState): ChatRow[] {
+  const top = selectTopLevelItems(c)
+  const hit = rowsCache.get(top)
+  if (hit && hit.tools === c.tools) return hit.rows
+  const rows = reuseRows(lastRows.get(c.convId), groupRows(top, c.tools, isStandaloneTool))
+  lastRows.set(c.convId, rows)
+  rowsCache.set(top, { tools: c.tools, rows })
+  return rows
 }
 
 /** Direct children (items whose parentToolUseId is `toolUseId`). */
