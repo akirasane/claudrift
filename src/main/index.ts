@@ -29,6 +29,7 @@ import { Trash } from './services/trash'
 import { sharedConfig } from './ipc/config'
 import { mkdirSync } from 'node:fs'
 import { saverOptions } from '../shared/saver'
+import { shouldAutoAllowRtk } from './services/rtk-allow'
 import { HotkeyService } from './services/hotkey-service'
 import { NotificationService } from './services/notification-service'
 import { PluginRegistry } from './services/plugin-registry'
@@ -138,7 +139,7 @@ const manager: SessionManager = new SessionManager(
     ledger.onSessionEvent(localId, event, manager.info(localId))
     schedule.onSessionEvent(localId, event)
   },
-  { registry: pluginRegistry, allowBypass: () => prefs.get().allowBypassMode, chrome: () => prefs.get().claudeInChrome, saver: (force) => saverOptions(force === undefined ? prefs.get() : { ...prefs.get(), ultraSaver: force }), onRateLimitInfo: (info) => limits.ingest(info), mcpServers: async (cwd) => ({
+  { registry: pluginRegistry, allowBypass: () => prefs.get().allowBypassMode, chrome: () => prefs.get().claudeInChrome, autoAllow: (req) => prefs.get().autoAllowRtk && shouldAutoAllowRtk(req), saver: (force) => saverOptions(force === undefined ? prefs.get() : { ...prefs.get(), ultraSaver: force }), onRateLimitInfo: (info) => limits.ingest(info), mcpServers: async (cwd) => ({
       [SCHEDULE_SERVER_NAME]: await createScheduleMcpServer(schedule, isAssistantDir(cwd) ? undefined : cwd),
       ...(isAssistantDir(cwd) ? { [ADMIN_SERVER_NAME]: await createAdminMcpServer(adminDeps) } : {})
     }),

@@ -663,6 +663,13 @@ export function PreferencesPage(): React.JSX.Element {
                 <CostAlertInput value={prefs.costAlertUsd ?? 0} onCommit={(v) => void set({ costAlertUsd: v })} />
               </Row>
               <Row
+                label="Allow read-only rtk commands without asking"
+                hint="If you use rtk (it shortens command output), it rewrites git log to rtk git log, and Claude Code stops recognizing it as read-only and asks every time. This lets rtk git status / log / diff / show, rtk ls, tree and wc through without asking, only when they read inside the project and none of your own ask or deny rules covers the plain command. Does nothing if rtk is not installed."
+                htmlFor="auto-allow-rtk"
+              >
+                <Toggle id="auto-allow-rtk" checked={prefs.autoAllowRtk ?? true} data-testid="auto-allow-rtk" onCheckedChange={(v) => void set({ autoAllowRtk: v })} />
+              </Row>
+              <Row
                 label="Continue large old chats from a summary"
                 hint="Opening an old chat of 80k+ tokens whose prompt cache has expired, and sending a message, starts a fresh session from a short summary (what was done, what is still open) instead of re-reading the whole old context at full price. The old transcript stays on screen and on disk, and each chat can choose to resume everything instead. Costs one small model call."
                 htmlFor="resume-as-summary"

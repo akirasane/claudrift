@@ -28,12 +28,13 @@ function makeFake() {
       ended = true
       wake?.()
     },
-    async callTool(name: string, input: unknown, suggestions?: PermissionUpdate[]): Promise<PermissionResult> {
+    async callTool(name: string, input: unknown, suggestions?: PermissionUpdate[], extra: Record<string, unknown> = {}): Promise<PermissionResult> {
       const ac = new AbortController()
       return (await canUseTool!(name, input as Record<string, unknown>, {
         signal: ac.signal,
         toolUseID: 't1',
-        ...(suggestions ? { suggestions } : {})
+        ...(suggestions ? { suggestions } : {}),
+        ...extra
       } as never)) as PermissionResult
     }
   }
@@ -314,5 +315,43 @@ describe('result contextWindow', () => {
   it('falls back to the max entry, or omits when absent', () => {
     expect(mapMessage(msg(result), { msgId: '' })[0]).toMatchObject({ contextWindow: 1000000 })
     expect(mapMessage(msg({ ...result, modelUsage: {} }), { msgId: '' })[0]).not.toHaveProperty('contextWindow')
+  })
+})
+
+describe('autoAllow', () => {
+  async function setupAuto(autoAllow: Parameters<typeof startSdkSession>[0]['autoAllow']) {
+    const { fake, impl } = makeFake()
+    const events: SessionEvent[] = []
+    const s = await startSdkSession({ cwd: 'C:\\fixture\\proj', prompt: 'hi', queryImpl: impl, onEvent: (e) => events.push(e), autoAllow })
+    return { fake, s, events }
+  }
+
+  it('lets a request through without asking when it says so', async () => {
+    const { fake, events } = await setupAuto((r) => r.toolInput['command'] === 'rtk git status')
+    expect(await fake.callTool('Bash', { command: 'rtk git status' })).toEqual({ behavior: 'allow', updatedInput: { command: 'rtk git status' } })
+    expect(events.some((e) => e.t === 'permission_request')).toBe(false)
+  })
+
+  it('asks as usual when it declines', async () => {
+    const { fake, s, events } = await setupAuto(() => false)
+    const p = fake.callTool('Bash', { command: 'rtk git status' })
+    s.replyPermission(requestId(events), 'deny')
+    expect(await p).toMatchObject({ behavior: 'deny' })
+  })
+
+  it('is given the tool, input, working directory, reason and blocked path', async () => {
+    const seen: unknown[] = []
+    const { fake } = await setupAuto((r) => (seen.push(r), true))
+    await fake.callTool('Bash', { command: 'x' }, undefined, { decisionReason: 'This command requires approval', blockedPath: 'C:\\p' })
+    expect(seen).toEqual([
+      { toolName: 'Bash', toolInput: { command: 'x' }, cwd: 'C:\\fixture\\proj', decisionReason: 'This command requires approval', blockedPath: 'C:\\p' }
+    ])
+  })
+
+  it('asks as before when no autoAllow is given', async () => {
+    const { fake, s, events } = await setup()
+    const p = fake.callTool('Bash', { command: 'rtk git status' })
+    s.replyPermission(requestId(events), 'allow')
+    expect(await p).toMatchObject({ behavior: 'allow' })
   })
 })

@@ -33,6 +33,11 @@ export interface AdapterOptions {
   permissionMode?: PermissionModeName
   /** Preference gate: only then is allowDangerouslySkipPermissions passed (needed for Bypass at start or via setPermissionMode). */
   allowBypass?: boolean
+  /**
+   * Called for a permission request before the user is asked; true lets it through without asking. Used for read-only
+   * `rtk` commands that Claude Code would have allowed unprompted before the rtk hook rewrote them.
+   */
+  autoAllow?: (req: { toolName: string; toolInput: Record<string, unknown>; cwd: string; decisionReason?: string | undefined; blockedPath?: string | undefined }) => boolean
   /** Pass `--chrome` to the CLI (Claude in Chrome). */
   chrome?: boolean
   resumeId?: string
@@ -734,8 +739,11 @@ export async function startSdkSession(opts: AdapterOptions): Promise<AdapterSess
       ? { systemPrompt: { type: 'preset' as const, preset: 'claude_code' as const, append: opts.appendSystemPrompt } }
       : {}),
     ...(claudePath ? { pathToClaudeCodeExecutable: claudePath } : {}),
-    canUseTool: (toolName, toolInput, { signal, title, suggestions }) =>
-      new Promise<PermissionResult>((resolve) => {
+    canUseTool: (toolName, toolInput, { signal, title, suggestions, decisionReason, blockedPath }) => {
+      if (opts.autoAllow?.({ toolName, toolInput, cwd: opts.cwd, decisionReason, blockedPath })) {
+        return Promise.resolve<PermissionResult>({ behavior: 'allow', updatedInput: toolInput })
+      }
+      return new Promise<PermissionResult>((resolve) => {
         const reqId = randomUUID()
         pending.set(reqId, { resolve, ...(suggestions ? { suggestions } : {}) })
         const onAbort = (): void => {
@@ -753,6 +761,7 @@ export async function startSdkSession(opts: AdapterOptions): Promise<AdapterSess
           ...(ruleLabels.length ? { ruleLabel: ruleLabels[0], ruleLabels } : {})
         })
       })
+    }
   }
 
   input.push(opts.prompt, opts.images, opts.messageId)

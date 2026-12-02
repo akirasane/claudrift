@@ -328,6 +328,7 @@ export const AppPrefsPatchSchema = z
     toolCardsExpanded: Flag,
     costAlertUsd: z.number().min(0).max(100000),
     idleCompact: Flag,
+    autoAllowRtk: Flag,
     resumeAsSummary: Flag,
     ultraSaver: Flag,
     ultraSaverParts: z.object({ caveman: Flag, model: Flag, compact: Flag }).partial().strict(),

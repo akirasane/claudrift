@@ -49,6 +49,12 @@ export interface AppPrefs {
    */
   idleCompact: boolean
   /**
+   * With the rtk hook installed, `git log` becomes `rtk git log` and Claude Code, which no longer recognizes it as
+   * read-only, asks. This lets read-only rtk commands (git status/log/diff/show, ls, tree, wc) through without asking,
+   * unless one of your own ask/deny rules covers the command. On by default; it does nothing without rtk.
+   */
+  autoAllowRtk: boolean
+  /**
    * Opening a large old chat (80k+ tokens, prompt cache expired) and sending a message continues from a model-written
    * summary in a fresh session, instead of re-reading the whole old context at full price. Each chat can still choose
    * to resume everything. On by default.
@@ -84,6 +90,7 @@ export const DEFAULT_PREFS: AppPrefs = {
   toolCardsExpanded: false,
   costAlertUsd: 0,
   idleCompact: false,
+  autoAllowRtk: true,
   resumeAsSummary: true,
   ultraSaver: false,
   ultraSaverParts: { ...DEFAULT_SAVER_PARTS },
@@ -105,6 +112,7 @@ export type AppPrefsPatch = {
   toolCardsExpanded?: boolean
   costAlertUsd?: number
   idleCompact?: boolean
+  autoAllowRtk?: boolean
   resumeAsSummary?: boolean
   ultraSaver?: boolean
   ultraSaverParts?: Partial<SaverParts>

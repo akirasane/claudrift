@@ -21,6 +21,8 @@ export interface SessionManagerDeps {
   allowBypass?: () => boolean
   /** Reads the claudeInChrome preference at call time. Defaults to off. */
   chrome?: () => boolean
+  /** Lets a permission request through without asking (read-only rtk commands). Read at request time. */
+  autoAllow?: AdapterOptions['autoAllow']
   /** Token-saver options for a new session, or undefined when the mode is off. Read at call time. */
   saver?: (force?: boolean) => SaverOptions | undefined
   /** Receives every SDK rate_limit_info from any session (usage-limit bars). */
@@ -103,6 +105,7 @@ export class SessionManager {
         ...(opts.internal && opts.maxBudgetUsd ? { maxBudgetUsd: opts.maxBudgetUsd } : {}),
         ...(allowBypass ? { allowBypass: true } : {}),
         ...(this.deps.chrome?.() === true ? { chrome: true } : {}),
+        ...(this.deps.autoAllow ? { autoAllow: this.deps.autoAllow } : {}),
         ...(args.resumeId ? { resumeId: args.resumeId } : {}),
         ...(args.fork ? { fork: args.fork } : {}),
         ...(this.deps.onRateLimitInfo ? { onRateLimitInfo: this.deps.onRateLimitInfo } : {}),
