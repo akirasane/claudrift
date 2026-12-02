@@ -29,6 +29,23 @@ const sep = (
   </span>
 )
 
+/**
+ * How heavy the context is. Every request re-reads the whole context, so cost grows with its size, and on a 1M window
+ * a low percentage can already be expensive: judge by absolute tokens as well as by the share of the window.
+ */
+export function contextLevel(used: number, fraction: number): 'ok' | 'warn' | 'high' {
+  if (fraction >= 0.8 || used >= 400_000) return 'high'
+  if (fraction >= 0.5 || used >= 200_000) return 'warn'
+  return 'ok'
+}
+
+const CTX_TONE = { ok: '', warn: 'text-warn', high: 'font-medium text-danger' } as const
+const CTX_HINT = {
+  ok: '',
+  warn: ' Every request re-reads all of it. Consider /compact, or a new chat for unrelated work.',
+  high: ' Every request re-reads all of it, so this is getting expensive. Run /compact or start a new chat.'
+} as const
+
 const promptTokens = (u: { inputTokens: number; cacheReadTokens: number; cacheCreationTokens: number }): number =>
   u.inputTokens + u.cacheReadTokens + u.cacheCreationTokens
 
@@ -84,6 +101,7 @@ export function StatusBar(): React.JSX.Element {
   const st = STATE[conv?.status ?? 'idle'] ?? STATE.idle!
   const ctx = conv ? selectLiveContext(conv, getCachedCtxWindow(conv.meta.model), assumedContextWindow(conv.meta.model)) : undefined
   const bypass = isBypass(mode)
+  const ctxLevel = ctx ? contextLevel(ctx.used, ctx.fraction) : 'ok'
   const claude = app ? `claude ${app.claudeVersion ?? '?'} (${app.claudeSource})` : undefined
 
   return (
@@ -120,13 +138,14 @@ export function StatusBar(): React.JSX.Element {
           <span
             data-testid="status-ctx"
             data-estimated={ctx.assumed || (!!conv?.turn && !ctx.exact)}
-            className="tabular-nums"
+            data-level={ctxLevel}
+            className={`tabular-nums ${CTX_TONE[ctxLevel]}`}
             title={
-              ctx.assumed
+              (ctx.assumed
                 ? 'Context window assumed until the first reply'
                 : conv?.turn && !ctx.exact
                   ? 'Context window used (estimated while streaming)'
-                  : 'Context window used'
+                  : 'Context window used') + `: ${formatTokens(ctx.used)} of ${formatTokens(ctx.window)} tokens.${CTX_HINT[ctxLevel]}`
             }
           >
             ctx {ctx.assumed || (conv?.turn && !ctx.exact) ? '~' : ''}
