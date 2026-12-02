@@ -35,6 +35,7 @@ const PrefsFileSchema = z.object({
   claudeInChrome: z.boolean().optional(),
   toolCardsExpanded: z.boolean().optional(),
   costAlertUsd: z.number().min(0).max(100000).optional(),
+  idleCompact: z.boolean().optional(),
   ultraSaver: z.boolean().optional(),
   ultraSaverParts: z.object({ caveman: z.boolean(), model: z.boolean(), compact: z.boolean() }).partial().optional(),
   ultraSaverConfig: z
@@ -71,6 +72,7 @@ export function mergePrefs(base: AppPrefs, patch: AppPrefsPatch): AppPrefs {
     claudeInChrome: patch.claudeInChrome ?? base.claudeInChrome,
     toolCardsExpanded: patch.toolCardsExpanded ?? base.toolCardsExpanded,
     costAlertUsd: patch.costAlertUsd ?? base.costAlertUsd,
+    idleCompact: patch.idleCompact ?? base.idleCompact,
     ultraSaver: patch.ultraSaver ?? base.ultraSaver,
     ultraSaverParts: { ...base.ultraSaverParts, ...clean(patch.ultraSaverParts) },
     ultraSaverConfig: { ...base.ultraSaverConfig, ...clean(patch.ultraSaverConfig) }

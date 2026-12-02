@@ -43,6 +43,11 @@ export interface AppPrefs {
   toolCardsExpanded: boolean
   /** Toast once per conversation when its total cost passes this many USD. 0 = off. */
   costAlertUsd: number
+  /**
+   * Compact a big chat (200k+ tokens) that has sat idle for about 50 minutes, just before its prompt cache lapses, so
+   * coming back does not re-read the whole context at full price. Spends tokens while you are away. Off by default.
+   */
+  idleCompact: boolean
   /** Ultra token-saver mode for new sessions (see shared/saver.ts). */
   ultraSaver: boolean
   ultraSaverParts: SaverParts
@@ -72,6 +77,7 @@ export const DEFAULT_PREFS: AppPrefs = {
   claudeInChrome: false,
   toolCardsExpanded: false,
   costAlertUsd: 0,
+  idleCompact: false,
   ultraSaver: false,
   ultraSaverParts: { ...DEFAULT_SAVER_PARTS },
   ultraSaverConfig: { ...DEFAULT_SAVER_CONFIG }
@@ -91,6 +97,7 @@ export type AppPrefsPatch = {
   claudeInChrome?: boolean
   toolCardsExpanded?: boolean
   costAlertUsd?: number
+  idleCompact?: boolean
   ultraSaver?: boolean
   ultraSaverParts?: Partial<SaverParts>
   ultraSaverConfig?: Partial<SaverConfig>

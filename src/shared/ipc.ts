@@ -325,6 +325,7 @@ export const AppPrefsPatchSchema = z
     claudeInChrome: Flag,
     toolCardsExpanded: Flag,
     costAlertUsd: z.number().min(0).max(100000),
+    idleCompact: Flag,
     ultraSaver: Flag,
     ultraSaverParts: z.object({ caveman: Flag, model: Flag, compact: Flag }).partial().strict(),
     ultraSaverConfig: z

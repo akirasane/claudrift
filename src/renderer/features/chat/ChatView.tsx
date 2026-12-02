@@ -4,6 +4,7 @@ import './chat.css'
 import { TodoPanel } from './activity/TodoPanel'
 import { AgentDock } from './activity/AgentDock'
 import { WorkingRow } from './activity/WorkingRow'
+import { RecapCard } from './activity/RecapCard'
 import { AutoResumeBanner } from '@/features/autoresume/AutoResumeBanner'
 import { AuthHint } from '@/features/onboarding/AuthHint'
 import { Composer } from './Composer'
@@ -70,6 +71,7 @@ export function ChatView({ target }: { target: ChatTarget }): React.JSX.Element 
     >
       {has && <HistoryNotice convId={convId} />}
       {has ? <MessageList convId={convId} cwd={target.cwd} /> : <div className="flex-1" />}
+      {has && <RecapCard convId={convId} />}
       {has && <TodoPanel convId={convId} />}
       {has && <AgentDock convId={convId} />}
       {has && <WorkingRow convId={convId} />}
