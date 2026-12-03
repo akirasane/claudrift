@@ -65,6 +65,14 @@ describe('useIdleCompact', () => {
     expect(submit).toHaveBeenCalledTimes(1)
   })
 
+  it('is on by default when the preference was never set', async () => {
+    ;(window as unknown as { claudrift: { prefs: { get: () => Promise<unknown> } } }).claudrift.prefs.get = async () => ({})
+    seedIdle(51 * 60_000)
+    renderHook(() => useIdleCompact())
+    await tick()
+    expect(submit).toHaveBeenCalledTimes(1)
+  })
+
   it('does nothing while the preference is off', async () => {
     enabled = false
     seedIdle(51 * 60_000)

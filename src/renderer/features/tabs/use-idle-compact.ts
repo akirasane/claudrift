@@ -6,7 +6,7 @@ import { useChatStore } from '@/stores/chat-store'
 export const IDLE_COMPACT_TICK_MS = 30_000
 
 /**
- * Opt-in (`idleCompact` preference): compacts a big idle chat just before its prompt cache lapses. One attempt per idle
+ * On by default (`idleCompact` preference, like Claude Code's own idle compaction): compacts a big idle chat just before its prompt cache lapses. One attempt per idle
  * period. Only works while the app is open and the machine awake; otherwise the cache lapses as it would have anyway.
  */
 export function useIdleCompact(): void {
@@ -15,11 +15,11 @@ export function useIdleCompact(): void {
     const api = window.claudrift?.prefs
     void Promise.resolve(api?.get?.())
       .then((p) => {
-        enabled = p?.idleCompact === true
+        enabled = p?.idleCompact !== false
       })
       .catch(() => undefined)
     const offPrefs = api?.onChanged?.((p) => {
-      enabled = p?.idleCompact === true
+      enabled = p?.idleCompact !== false
     })
     const tried = new Set<string>()
     const id = setInterval(() => {

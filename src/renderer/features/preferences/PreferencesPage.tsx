@@ -681,7 +681,7 @@ export function PreferencesPage(): React.JSX.Element {
                 hint="Prompt caches last one hour. A chat over 200k tokens that has sat idle for about 50 minutes is compacted just before its cache lapses, while that is still cheap, so coming back does not re-read the whole context at full price. It spends tokens while you are away and drops detail from the chat. Needs Claudrift open."
                 htmlFor="idle-compact"
               >
-                <Toggle id="idle-compact" checked={prefs.idleCompact ?? false} data-testid="idle-compact" onCheckedChange={(v) => void set({ idleCompact: v })} />
+                <Toggle id="idle-compact" checked={prefs.idleCompact ?? true} data-testid="idle-compact" onCheckedChange={(v) => void set({ idleCompact: v })} />
               </Row>
             </Section>
             <Section id="chrome" title="Browser testing">
