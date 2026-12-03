@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { AppPrefs } from '@shared/app'
 import { DEFAULT_PREFS } from '@shared/app'
 import type { LimitEntry, LimitKind, LimitView } from '@shared/limits'
-import { formatClock, formatCountdown, viewLimit } from '@shared/limits'
+import { cavemanBadgeLabel, formatClock, formatCountdown, viewLimit } from '@shared/limits'
 import { Tooltip } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { useNow } from '@/lib/use-now'
@@ -137,7 +137,7 @@ export function CavemanBadge(): React.JSX.Element | null {
   const { showCavemanBadge } = useShellPrefs()
   const st = useCavemanState()
   if (!showCavemanBadge || !st.mode) return null
-  const label = st.mode === 'full' ? 'CAVEMAN' : `CAVEMAN:${st.mode.toUpperCase()}`
+  const label = cavemanBadgeLabel(st.mode)
   return (
     <Tooltip
       content={

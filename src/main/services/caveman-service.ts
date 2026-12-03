@@ -6,6 +6,9 @@ import type { CavemanState } from '../../shared/limits'
 /** The caveman plugin's two status files, in the Claude config dir. */
 export const CAVEMAN_ACTIVE_FILE = '.caveman-active'
 export const CAVEMAN_SUFFIX_FILE = '.caveman-statusline-suffix'
+/** caveman 4.x keeps one mode file per Claude session: <dir>/<session_id>.mode. */
+export const CAVEMAN_SESSIONS_DIR = '.caveman-sessions'
+const SESSION_ID_RE = /^[A-Za-z0-9_-]{1,128}$/
 export const CAVEMAN_MAX_BYTES = 64
 export const CAVEMAN_POLL_MS = 15_000
 
@@ -54,6 +57,8 @@ export interface CavemanServiceDeps {
   configDir: string
   broadcast: (state: CavemanState) => void
   pollMs?: number
+  /** The focused tab's Claude session id; its per-session mode file wins over the machine-wide flag. */
+  activeSessionId?: () => string | undefined
 }
 
 /**
@@ -92,7 +97,12 @@ export class CavemanService {
   }
 
   private async read(): Promise<CavemanState> {
-    const mode = parseCavemanMode(await readCapped(join(this.deps.configDir, CAVEMAN_ACTIVE_FILE)))
+    const sid = this.deps.activeSessionId?.()
+    const perSession =
+      sid && SESSION_ID_RE.test(sid)
+        ? await readCapped(join(this.deps.configDir, CAVEMAN_SESSIONS_DIR, `${sid}.mode`))
+        : undefined
+    const mode = parseCavemanMode(perSession ?? (await readCapped(join(this.deps.configDir, CAVEMAN_ACTIVE_FILE))))
     const suffix = mode ? sanitizeSuffix(await readCapped(join(this.deps.configDir, CAVEMAN_SUFFIX_FILE))) : null
     const next: CavemanState = { mode, suffix }
     if (next.mode !== this.state.mode || next.suffix !== this.state.suffix) {

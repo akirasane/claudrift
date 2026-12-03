@@ -150,7 +150,7 @@ describe('StatusBar caveman badge', () => {
     await settle()
     expect(screen.getByTestId('status-caveman')).toHaveTextContent(/^CAVEMAN$/)
     act(() => cavemanPush!({ mode: 'ultra', suffix: 'saved 12.3k tokens' }))
-    expect(screen.getByTestId('status-caveman')).toHaveTextContent('CAVEMAN:ULTRA')
+    expect(screen.getByTestId('status-caveman')).toHaveTextContent('ULTRACAVE')
     expect(screen.getByTestId('status-caveman-suffix')).toHaveTextContent('saved 12.3k tokens')
     expect(screen.getByTestId('status-caveman').className).toMatch(/text-accent-text/)
   })

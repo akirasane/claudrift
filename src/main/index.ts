@@ -122,9 +122,11 @@ const usageProbe = new UsageProbe({
 const remote = new RemoteControlHub({
   broadcast: (state) => getWindow()?.webContents.send(IpcChannels.remoteState, state)
 })
+let activeLocalId: string | null = null
 const caveman = new CavemanService({
   configDir: claudeConfigDir(),
-  broadcast: (state) => getWindow()?.webContents.send(IpcChannels.cavemanState, state)
+  broadcast: (state) => getWindow()?.webContents.send(IpcChannels.cavemanState, state),
+  activeSessionId: () => (activeLocalId ? manager.info(activeLocalId)?.sdkSessionId : undefined)
 })
 
 // Session event fan-out: renderer, notifications, usage ledger.
@@ -328,7 +330,11 @@ if (!app.requestSingleInstanceLock()) {
         getWindow()?.webContents.send(channel, payload)
       },
       auth,
-      setActiveSession: (localId) => notifications.setActive(localId),
+      setActiveSession: (localId) => {
+        notifications.setActive(localId)
+        activeLocalId = localId
+        void caveman.refresh()
+      },
       prefs,
       hotkey,
       usage,

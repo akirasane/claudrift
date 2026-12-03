@@ -100,6 +100,10 @@ export function formatClock(ms: number): string {
 
 export const CAVEMAN_MODES = [
   'off',
+  // caveman 4.x names; the older level names below are still found in old flag files
+  'caveman',
+  'ultracave',
+  'megacave',
   'lite',
   'full',
   'ultra',
@@ -111,6 +115,14 @@ export const CAVEMAN_MODES = [
   'review',
   'compress'
 ] as const
+
+/** The badge text for a mode, mapped the way the plugin's own statusline script does. */
+export function cavemanBadgeLabel(mode: string): string {
+  if (mode === 'caveman' || mode === 'lite' || mode === 'full') return 'CAVEMAN'
+  if (mode === 'ultracave' || mode === 'ultra') return 'ULTRACAVE'
+  if (mode === 'megacave' || mode.startsWith('wenyan')) return 'MEGACAVE'
+  return `CAVEMAN:${mode.toUpperCase()}`
+}
 
 /** `mode` is null (badge hidden) when the plugin's files are missing, unreadable, unknown or "off". */
 export interface CavemanState {

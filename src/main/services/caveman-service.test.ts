@@ -1,11 +1,13 @@
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync, readdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cavemanBadgeLabel } from '../../shared/limits'
 import type { CavemanState } from '../../shared/limits'
 import {
   CAVEMAN_ACTIVE_FILE,
   CAVEMAN_MAX_BYTES,
+  CAVEMAN_SESSIONS_DIR,
   CAVEMAN_SUFFIX_FILE,
   CavemanService,
   parseCavemanMode,
@@ -28,6 +30,9 @@ describe('parseCavemanMode / sanitizeSuffix', () => {
     expect(parseCavemanMode('ULTRA\n')).toBe('ultra')
     expect(parseCavemanMode(' wenyan-lite ')).toBe('wenyan-lite')
     expect(parseCavemanMode('compress')).toBe('compress')
+    expect(parseCavemanMode('caveman')).toBe('caveman')
+    expect(parseCavemanMode('ultracave')).toBe('ultracave')
+    expect(parseCavemanMode('megacave')).toBe('megacave')
     expect(parseCavemanMode('rm -rf')).toBeNull()
     expect(parseCavemanMode('off')).toBeNull()
     expect(parseCavemanMode('')).toBeNull()
@@ -41,7 +46,34 @@ describe('parseCavemanMode / sanitizeSuffix', () => {
   })
 })
 
+describe('cavemanBadgeLabel', () => {
+  it('maps 4.x and legacy names the way the plugin statusline does', () => {
+    expect(cavemanBadgeLabel('caveman')).toBe('CAVEMAN')
+    expect(cavemanBadgeLabel('full')).toBe('CAVEMAN')
+    expect(cavemanBadgeLabel('ultra')).toBe('ULTRACAVE')
+    expect(cavemanBadgeLabel('ultracave')).toBe('ULTRACAVE')
+    expect(cavemanBadgeLabel('wenyan-lite')).toBe('MEGACAVE')
+    expect(cavemanBadgeLabel('review')).toBe('CAVEMAN:REVIEW')
+  })
+})
+
 describe('CavemanService (temp dir fixtures)', () => {
+  it("prefers the focused session's own mode file over the machine-wide flag", async () => {
+    put(CAVEMAN_ACTIVE_FILE, 'caveman')
+    mkdirSync(join(dir, CAVEMAN_SESSIONS_DIR))
+    put(join(CAVEMAN_SESSIONS_DIR, 'abc-1.mode'), 'ultracave')
+    let sid: string | undefined = 'abc-1'
+    const s = new CavemanService({ configDir: dir, broadcast: (x) => sent.push(x), activeSessionId: () => sid })
+    expect((await s.refresh()).mode).toBe('ultracave')
+    sid = 'no-file'
+    expect((await s.refresh()).mode).toBe('caveman')
+    sid = '../evil'
+    expect((await s.refresh()).mode).toBe('caveman')
+    put(join(CAVEMAN_SESSIONS_DIR, 'abc-1.mode'), 'off')
+    sid = 'abc-1'
+    expect((await s.refresh()).mode).toBeNull()
+  })
+
   it('reads mode and suffix and broadcasts once per change', async () => {
     put(CAVEMAN_ACTIVE_FILE, 'ultra\n')
     put(CAVEMAN_SUFFIX_FILE, 'saved 12.3k tokens')
