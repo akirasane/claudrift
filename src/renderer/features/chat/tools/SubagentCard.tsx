@@ -1,4 +1,4 @@
-import { Bot, ChevronRight, Sparkles, Square } from 'lucide-react'
+import { Bot, ChevronRight, Maximize2, Sparkles, Square } from 'lucide-react'
 import * as React from 'react'
 import { StatusPill, type StatusPillState } from '@/components/ui'
 import { cn } from '@/lib/cn'
@@ -8,6 +8,7 @@ import { formatElapsed, isLiveTask, isLostTask } from '../activity/format'
 import { TokenCount } from '../activity/TokenCount'
 import { selectChildItems, selectTaskForTool } from '../model/selectors'
 import type { ChatItem, TaskView, ToolCallView } from '../model/types'
+import { useAgentModal } from './agent-modal'
 import { TruncatedText } from './TruncatedText'
 
 export const CHILD_CAP = 50
@@ -74,8 +75,7 @@ export function SubagentCard({ convId, toolUseId, depth = 0, renderItem }: Subag
   })
   const childTools = useChatStore((s) => s.convs[convId]?.tools)
   const convClosed = useChatStore((s) => s.convs[convId]?.closed)
-  const [userOpen, setUserOpen] = React.useState<boolean | null>(null)
-  const [showAll, setShowAll] = React.useState(false)
+  const [userOpen, setUserOpen] = React.useState(false)
 
   const lost = task ? isLostTask(convClosed, task) : false
   // The task events decide, not the spawning tool call (a background agent outlives its tool_result).
@@ -83,7 +83,9 @@ export function SubagentCard({ convId, toolUseId, depth = 0, renderItem }: Subag
   const now = useNow(live)
   if (!tool) return null
 
-  const open = userOpen ?? live
+  // A top-level agent opens in a modal instead of growing the chat; a nested one (inside that modal) expands in place.
+  const modal = depth === 0
+  const open = !modal && userOpen
   const bodyId = `agent-body-${toolUseId}`
   const input = asRec(tool.input)
   const description = task?.description || (typeof input.description === 'string' ? input.description : '') || 'Agent'
@@ -97,10 +99,6 @@ export function SubagentCard({ convId, toolUseId, depth = 0, renderItem }: Subag
     : (task?.durationMs ?? (task?.endedAt !== undefined && startedAt !== undefined ? task.endedAt - startedAt : undefined))
   const currentTool = live ? (task?.lastToolName ?? newestRunningChildTool(children, childTools ?? {})) : undefined
   const canStop = !!task && live && task.status !== 'stopping'
-
-  const hidden = showAll ? 0 : Math.max(0, children.length - CHILD_CAP)
-  const visible = hidden > 0 ? children.slice(hidden) : children
-  const childDepth = depth + 1
 
   return (
     <div
@@ -117,17 +115,21 @@ export function SubagentCard({ convId, toolUseId, depth = 0, renderItem }: Subag
       <div className="flex min-h-[38px] items-center gap-1 pr-2 transition-colors duration-fast hover:bg-bg-2">
         <button
           type="button"
-          aria-expanded={open}
-          aria-controls={bodyId}
+          {...(modal ? { 'aria-haspopup': 'dialog' as const } : { 'aria-expanded': open, 'aria-controls': bodyId })}
           aria-label={`Agent ${description}`}
-          onClick={() => setUserOpen(!open)}
+          title={modal ? 'Show what this agent did' : undefined}
+          onClick={() => (modal ? useAgentModal.getState().show(convId, toolUseId) : setUserOpen(!open))}
           className="flex min-h-[38px] min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1 text-left"
         >
-          <ChevronRight
-            size={12}
-            aria-hidden
-            className={cn('shrink-0 text-fg-3 transition-transform duration-fast', open && 'rotate-90')}
-          />
+          {modal ? (
+            <Maximize2 size={11} aria-hidden className="shrink-0 text-fg-3" />
+          ) : (
+            <ChevronRight
+              size={12}
+              aria-hidden
+              className={cn('shrink-0 text-fg-3 transition-transform duration-fast', open && 'rotate-90')}
+            />
+          )}
           <Bot size={14} aria-hidden className="shrink-0 text-fg-3" />
           <span className="min-w-0 max-w-full truncate text-base font-medium text-fg">{description}</span>
           {subType && (
@@ -187,29 +189,53 @@ export function SubagentCard({ convId, toolUseId, depth = 0, renderItem }: Subag
         </div>
       )}
       {open && (
-        <div id={bodyId} data-testid="subagent-body" className="space-y-2 border-t border-border px-3 py-2">
-          {hidden > 0 && (
-            <button
-              type="button"
-              data-testid="subagent-show-earlier"
-              onClick={() => setShowAll(true)}
-              className="text-xs text-accent-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-from"
-            >
-              Show {hidden} earlier
-            </button>
-          )}
-          {visible.map((it) => (
-            <div key={it.id} className={cn(childDepth <= MAX_INDENT_DEPTH && 'pl-1')}>
-              {renderItem(it, childDepth)}
-            </div>
-          ))}
-          {children.length === 0 && (
-            <div className="text-sm text-fg-3">{live ? 'Starting...' : 'No activity recorded.'}</div>
-          )}
-          {!live && tool.result !== undefined && tool.result !== '' && (
-            <TruncatedText text={tool.result} className="font-mono text-sm text-fg-2" />
-          )}
+        <div id={bodyId} className="border-t border-border px-3 py-2">
+          <SubagentBody convId={convId} toolUseId={toolUseId} depth={depth} renderItem={renderItem} />
         </div>
+      )}
+    </div>
+  )
+}
+
+/** What an agent did: its child items (newest {@link CHILD_CAP} first shown) and, once finished, its result. */
+export function SubagentBody({ convId, toolUseId, depth = 0, renderItem }: SubagentCardProps): React.JSX.Element | null {
+  const tool = useChatStore((s) => s.convs[convId]?.tools[toolUseId])
+  const task = useChatStore((s) => {
+    const c = s.convs[convId]
+    return c ? selectTaskForTool(c, toolUseId) : undefined
+  })
+  const children = useChatStore((s) => {
+    const c = s.convs[convId]
+    return c ? selectChildItems(c, toolUseId) : EMPTY
+  })
+  const convClosed = useChatStore((s) => s.convs[convId]?.closed)
+  const [showAll, setShowAll] = React.useState(false)
+  if (!tool) return null
+  const lost = task ? isLostTask(convClosed, task) : false
+  const live = task ? isLiveTask(task) && !lost : tool.status === 'running' || tool.status === 'needs_approval'
+  const hidden = showAll ? 0 : Math.max(0, children.length - CHILD_CAP)
+  const visible = hidden > 0 ? children.slice(hidden) : children
+  const childDepth = depth + 1
+  return (
+    <div data-testid="subagent-body" className="space-y-2">
+      {hidden > 0 && (
+        <button
+          type="button"
+          data-testid="subagent-show-earlier"
+          onClick={() => setShowAll(true)}
+          className="text-xs text-accent-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-from"
+        >
+          Show {hidden} earlier
+        </button>
+      )}
+      {visible.map((it) => (
+        <div key={it.id} className={cn(childDepth <= MAX_INDENT_DEPTH && 'pl-1')}>
+          {renderItem(it, childDepth)}
+        </div>
+      ))}
+      {children.length === 0 && <div className="text-sm text-fg-3">{live ? 'Starting...' : 'No activity recorded.'}</div>}
+      {!live && tool.result !== undefined && tool.result !== '' && (
+        <TruncatedText text={tool.result} className="font-mono text-sm text-fg-2" />
       )}
     </div>
   )

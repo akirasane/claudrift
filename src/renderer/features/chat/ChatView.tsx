@@ -3,6 +3,7 @@ import { useChatStore } from '@/stores/chat-store'
 import './chat.css'
 import { TodoPanel } from './activity/TodoPanel'
 import { AgentDock } from './activity/AgentDock'
+import { AgentModal } from './tools/AgentModal'
 import { WorkingRow } from './activity/WorkingRow'
 import { RecapCard } from './activity/RecapCard'
 import { ResumeBanner } from './activity/ResumeBanner'
@@ -89,6 +90,7 @@ export function ChatView({ target }: { target: ChatTarget }): React.JSX.Element 
             : {})}
       />
       <PermissionDialog convId={convId} />
+      {has && <AgentModal convId={convId} />}
     </div>
   )
 }

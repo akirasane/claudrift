@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn'
 import { useNow } from '@/lib/use-now'
 import { useChatStore } from '@/stores/chat-store'
 import { selectRunningTasks } from '../model/selectors'
+import { useAgentModal } from '../tools/agent-modal'
 import type { TaskView } from '../model/types'
 import { countTasks, formatElapsed, isLostTask, isShellTask } from './format'
 import { TokenCount } from './TokenCount'
@@ -13,7 +14,7 @@ const NO_TASKS: TaskView[] = []
 function jumpToCard(convId: string, toolUseId: string | undefined): void {
   if (!toolUseId) return
   const root = document.querySelector(`[data-testid="chat-view"][data-conv-id="${CSS.escape(convId)}"]`)
-  const card = root?.querySelector(`[data-testid="subagent-card"][data-tool-use-id="${CSS.escape(toolUseId)}"]`)
+  const card = root?.querySelector(`[data-tool-use-id="${CSS.escape(toolUseId)}"]`)
   card?.scrollIntoView({ block: 'center', behavior: 'smooth' })
 }
 
@@ -31,9 +32,11 @@ function DockRow({ convId, task, now }: { convId: string; task: TaskView; now: n
       <Icon size={13} aria-hidden className="shrink-0 text-fg-3" />
       <button
         type="button"
-        onClick={() => jumpToCard(convId, task.toolUseId)}
+        onClick={() =>
+          shell ? jumpToCard(convId, task.toolUseId) : task.toolUseId && useAgentModal.getState().show(convId, task.toolUseId)
+        }
         disabled={!task.toolUseId}
-        title="Show in conversation"
+        title={shell ? 'Show in conversation' : 'Show what this agent is doing'}
         className="min-w-0 flex-1 truncate text-left text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-from"
       >
         {task.description || (shell ? 'Shell' : 'Agent')}

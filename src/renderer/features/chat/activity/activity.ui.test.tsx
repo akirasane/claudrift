@@ -16,6 +16,7 @@ import { createConvState, reduce, reduceAll } from '../model/reducer'
 import type { ConvState } from '../model/types'
 import { formatElapsed, formatTokens } from './format'
 import { TokenCount } from './TokenCount'
+import { useAgentModal } from '../tools/agent-modal'
 
 const target = { convId: 'c1', cwd: 'C:\\fixture\\proj' }
 const T0 = 1_000_000
@@ -80,6 +81,7 @@ beforeEach(() => {
   ;(window as unknown as { claudrift: unknown }).claudrift = api
 })
 afterEach(() => {
+  useAgentModal.getState().close()
   cleanup()
   vi.useRealTimers()
 })
@@ -196,6 +198,9 @@ describe('WorkingRow', () => {
     const dock = screen.getByTestId('agent-dock')
     expect(screen.getByTestId('agent-dock-title')).toHaveTextContent('1 agent running')
     const row = within(dock).getByTestId('agent-dock-row')
+    fireEvent.click(within(row).getByRole('button', { name: /^Count files/ }))
+    expect(screen.getByTestId('agent-modal')).toBeInTheDocument()
+    act(() => useAgentModal.getState().close())
     fireEvent.click(within(row).getByRole('button', { name: /Stop agent/ }))
     expect(api.session.stopTask).toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: /1 agent running/ }))
@@ -247,7 +252,7 @@ describe('agent progress summary', () => {
 })
 
 describe('SubagentCard', () => {
-  it('nests children, shows the task numbers, collapses, and Stop calls session.stopTask', async () => {
+  it('stays one line in the chat, opens its activity in a modal, and Stop calls session.stopTask', async () => {
     put(reduceAll(fresh(), eventFixtures.subagentTurn, T0))
     render(<ChatView target={target} />)
     const card = screen.getByTestId('subagent-card')
@@ -257,16 +262,17 @@ describe('SubagentCard', () => {
     expect(within(card).getByTestId('subagent-tool-count')).toHaveTextContent('1 tool call')
     expect(within(card).getByTestId('subagent-current-tool')).toHaveTextContent('Glob')
     expect(within(card).getByTestId('subagent-type')).toHaveTextContent('general-purpose')
-    // The Glob child lives inside the card, not as a top-level row.
-    expect(within(card).getAllByTestId('tool-card')).toHaveLength(1)
-    expect(screen.getAllByTestId('tool-card')).toHaveLength(1)
+    // A running agent no longer grows the chat: its Glob child is neither inline nor a top-level row.
+    expect(within(card).queryByTestId('subagent-body')).toBeNull()
+    expect(screen.queryAllByTestId('tool-card')).toHaveLength(0)
 
     const header = within(card).getByRole('button', { name: /^Agent Count files/ })
-    expect(header).toHaveAttribute('aria-expanded', 'true')
+    expect(header).toHaveAttribute('aria-haspopup', 'dialog')
     fireEvent.click(header)
-    expect(header).toHaveAttribute('aria-expanded', 'false')
-    expect(within(card).queryByTestId('subagent-body')).toBeNull()
-    fireEvent.click(header)
+    const modal = screen.getByTestId('agent-modal')
+    expect(within(modal).getAllByTestId('tool-card')).toHaveLength(1)
+    act(() => useAgentModal.getState().close())
+    expect(screen.queryByTestId('agent-modal')).toBeNull()
 
     await act(async () => {
       fireEvent.click(within(card).getByTestId('subagent-stop'))
@@ -276,13 +282,13 @@ describe('SubagentCard', () => {
     expect(within(card).queryByTestId('subagent-stop')).toBeNull()
   })
 
-  it('a completed agent is collapsed by default', () => {
+  it('a completed agent stays one line', () => {
     let c = reduceAll(fresh(), eventFixtures.subagentTurn, T0)
     c = reduce(c, { t: 'task_ended', taskId: 'task1', status: 'completed', totalTokens: 31000 }, T0 + 5000)
     put(c)
     render(<ChatView target={target} />)
     const card = screen.getByTestId('subagent-card')
-    expect(within(card).getByRole('button', { name: /^Agent / })).toHaveAttribute('aria-expanded', 'false')
+    expect(within(card).queryByTestId('subagent-body')).toBeNull()
     expect(within(card).getByText('Done')).toBeInTheDocument()
   })
 
@@ -318,7 +324,8 @@ describe('SubagentCard', () => {
     }
     put(reduceAll(fresh(), evs, T0))
     render(<ChatView target={target} />)
-    const card = screen.getByTestId('subagent-card')
+    act(() => useAgentModal.getState().show('c1', 'ag'))
+    const card = screen.getByTestId('agent-modal')
     expect(within(card).getAllByTestId('tool-card')).toHaveLength(50)
     expect(within(card).queryAllByText('f0.txt')).toHaveLength(0)
     expect(within(card).queryAllByText('f59.txt').length).toBeGreaterThan(0)
