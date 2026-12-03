@@ -9,7 +9,7 @@ import {
   selectWorkingState
 } from '../model/selectors'
 import type { TaskView, TurnActivity } from '../model/types'
-import { formatElapsed, isLostTask } from './format'
+import { countTasks, formatElapsed, isLostTask } from './format'
 import { TokenCount } from './TokenCount'
 
 const NO_TASKS: TaskView[] = []
@@ -19,8 +19,6 @@ const dot = (
     ·
   </span>
 )
-
-const agents = (n: number): string => `${n} ${n === 1 ? 'agent' : 'agents'}`
 
 function Tokens({ turn, sub }: { turn: TurnActivity | undefined; sub: number }): React.JSX.Element | null {
   if (!turn) return null
@@ -64,7 +62,8 @@ export function WorkingRow({ convId }: { convId: string }): React.JSX.Element | 
     return c ? selectSubagentTokens(c) : 0
   })
   const closed = useChatStore((s) => s.convs[convId]?.closed)
-  const live = tasks.filter((t) => !isLostTask(closed, t)).length
+  const liveTasks = tasks.filter((t) => !isLostTask(closed, t))
+  const live = liveTasks.length
   const now = useNow(working !== undefined)
 
   const wrap =
@@ -74,7 +73,7 @@ export function WorkingRow({ convId }: { convId: string }): React.JSX.Element | 
     if (live === 0) return null
     return (
       <div data-testid="background-indicator" role="status" className={wrap}>
-        <span className="text-fg-2">{agents(live)} running in background</span>
+        <span className="text-fg-2">{countTasks(liveTasks)} running in background</span>
       </div>
     )
   }
@@ -125,7 +124,7 @@ export function WorkingRow({ convId }: { convId: string }): React.JSX.Element | 
         {live > 0 && (
           <>
             {dot}
-            <span data-testid="working-agents">{agents(live)}</span>
+            <span data-testid="working-agents">{countTasks(liveTasks)}</span>
           </>
         )}
       </span>

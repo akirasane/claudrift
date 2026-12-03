@@ -1,11 +1,11 @@
-import { Bot, ChevronRight, Square } from 'lucide-react'
+import { Bot, ChevronRight, Square, Terminal } from 'lucide-react'
 import * as React from 'react'
 import { cn } from '@/lib/cn'
 import { useNow } from '@/lib/use-now'
 import { useChatStore } from '@/stores/chat-store'
 import { selectRunningTasks } from '../model/selectors'
 import type { TaskView } from '../model/types'
-import { formatElapsed, isLostTask } from './format'
+import { countTasks, formatElapsed, isLostTask, isShellTask } from './format'
 import { TokenCount } from './TokenCount'
 
 const NO_TASKS: TaskView[] = []
@@ -19,6 +19,8 @@ function jumpToCard(convId: string, toolUseId: string | undefined): void {
 
 function DockRow({ convId, task, now }: { convId: string; task: TaskView; now: number }): React.JSX.Element {
   const stopping = task.status === 'stopping'
+  const shell = isShellTask(task)
+  const Icon = shell ? Terminal : Bot
   const elapsed = Math.max(task.durationMs ?? 0, now - task.startedAt)
   return (
     <li
@@ -26,7 +28,7 @@ function DockRow({ convId, task, now }: { convId: string; task: TaskView; now: n
       data-task-id={task.taskId}
       className="flex min-h-[30px] items-center gap-2 rounded-sm px-2 text-sm hover:bg-bg-2"
     >
-      <Bot size={13} aria-hidden className="shrink-0 text-fg-3" />
+      <Icon size={13} aria-hidden className="shrink-0 text-fg-3" />
       <button
         type="button"
         onClick={() => jumpToCard(convId, task.toolUseId)}
@@ -34,7 +36,7 @@ function DockRow({ convId, task, now }: { convId: string; task: TaskView; now: n
         title="Show in conversation"
         className="min-w-0 flex-1 truncate text-left text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-from"
       >
-        {task.description || 'Agent'}
+        {task.description || (shell ? 'Shell' : 'Agent')}
         {task.subagentType && <span className="ml-2 text-2xs text-fg-3">{task.subagentType}</span>}
         {task.summary && (
           <span data-testid="agent-dock-summary" className="ml-2 text-xs text-fg-3">
@@ -55,7 +57,7 @@ function DockRow({ convId, task, now }: { convId: string; task: TaskView; now: n
       </span>
       <button
         type="button"
-        aria-label={`Stop agent ${task.description}`}
+        aria-label={`Stop ${shell ? 'shell' : 'agent'} ${task.description}`}
         disabled={stopping}
         onClick={() => void useChatStore.getState().stopTask(convId, task.taskId)}
         className="inline-flex h-5 shrink-0 items-center gap-1 rounded-xs border border-border px-1.5 text-xs text-fg-3 transition-colors duration-fast hover:bg-bg-3 hover:text-fg disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-from"
@@ -85,7 +87,7 @@ export function AgentDock({ convId }: { convId: string }): React.JSX.Element | n
   return (
     <section
       data-testid="agent-dock"
-      aria-label="Running agents"
+      aria-label="Running in background"
       className="mx-auto w-full max-w-[calc(var(--chat-max-w)+48px)] shrink-0 px-6 pb-2"
     >
       <div className="overflow-hidden rounded-md border border-border bg-bg-1">
@@ -101,7 +103,7 @@ export function AgentDock({ convId }: { convId: string }): React.JSX.Element | n
             className={cn('shrink-0 text-fg-3 transition-transform duration-fast', !collapsed && 'rotate-90')}
           />
           <span data-testid="agent-dock-title">
-            {live.length} {live.length === 1 ? 'agent' : 'agents'} running
+            {countTasks(live)} running
           </span>
         </button>
         {!collapsed && (

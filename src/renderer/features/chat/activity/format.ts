@@ -30,3 +30,17 @@ export const isLiveTask = (t: TaskView): boolean =>
  * session open and does NOT make tasks lost.
  */
 export const isLostTask = (closed: boolean | undefined, t: TaskView): boolean => closed === true && isLiveTask(t)
+
+/** A background shell command (Bash with run_in_background), not a subagent. */
+export const isShellTask = (t: Pick<TaskView, 'taskType'>): boolean => t.taskType === 'local_bash'
+
+const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`
+
+/** "2 agents", "1 shell", "1 agent · 2 shells": background shells are not agents. */
+export function countTasks(tasks: readonly Pick<TaskView, 'taskType'>[]): string {
+  const shells = tasks.filter(isShellTask).length
+  const agents = tasks.length - shells
+  if (shells === 0) return plural(agents, 'agent')
+  if (agents === 0) return plural(shells, 'shell')
+  return `${plural(agents, 'agent')} · ${plural(shells, 'shell')}`
+}

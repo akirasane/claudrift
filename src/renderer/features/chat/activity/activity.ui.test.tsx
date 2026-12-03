@@ -202,6 +202,16 @@ describe('WorkingRow', () => {
     expect(screen.queryByTestId('agent-dock-row')).toBeNull()
   })
 
+  it('counts a background shell as a shell, not an agent', () => {
+    const c = reduceAll(fresh(), eventFixtures.subagentTurn, T0)
+    const tasks = Object.fromEntries(Object.entries(c.tasks).map(([k, t]) => [k, { ...t, taskType: 'local_bash' }]))
+    put({ ...c, tasks })
+    render(<ChatView target={target} />)
+    expect(screen.getByTestId('agent-dock-title')).toHaveTextContent('1 shell running')
+    expect(screen.getByTestId('background-indicator')).toHaveTextContent('1 shell running in background')
+    expect(within(screen.getByTestId('agent-dock-row')).getByRole('button', { name: /Stop shell/ })).toBeInTheDocument()
+  })
+
   it('shows no dock when no agent is running', () => {
     put(fresh())
     render(<ChatView target={target} />)
