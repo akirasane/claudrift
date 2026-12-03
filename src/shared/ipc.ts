@@ -239,6 +239,16 @@ export interface ItemsDeleteArgs {
 export const SessionRewindSchema = z.object({ localId: z.string(), messageId: MessageIdSchema, dryRun: z.boolean() })
 export type SessionRewindArgs = z.infer<typeof SessionRewindSchema>
 /** Outcome of rewinding files to a user message (mirrors the SDK's RewindFilesResult). */
+/** What fills the context window, by category (the data behind /context). */
+export interface ContextBreakdown {
+  categories: { id?: string; name: string; tokens: number; kind: 'used' | 'free' | 'buffer' | 'deferred' }[]
+  totalTokens: number
+  maxTokens: number
+  percentage: number
+  model: string
+  memoryFiles: { path: string; tokens: number }[]
+}
+
 export interface RewindResult {
   canRewind: boolean
   error?: string
@@ -470,6 +480,8 @@ export interface ClaudriftApi {
     stopTask(localId: string, taskId: string): Promise<void>
     /** Restore tracked files to their state at a user message; `dryRun` only previews. */
     rewind(args: SessionRewindArgs): Promise<RewindResult>
+    /** The context window by category; null when the CLI cannot say. Costs no model tokens. */
+    contextUsage(localId: string): Promise<ContextBreakdown | null>
   }
   items: {
     list(args: ItemsListArgs): Promise<ConfigItemList>

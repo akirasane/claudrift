@@ -11,7 +11,7 @@ import type {
   SDKMessage,
   SDKUserMessage
 } from '@anthropic-ai/claude-agent-sdk'
-import type { ImageAttachment, RewindResult } from '../../shared/ipc'
+import type { ContextBreakdown, ImageAttachment, RewindResult } from '../../shared/ipc'
 import type { SaverOptions } from '../../shared/saver'
 import type { ModelOption } from '../../shared/config'
 import type { Block, SessionEvent, SlashCommandInfo, Usage } from '../../shared/events'
@@ -89,6 +89,8 @@ export interface AdapterSession {
   supportedModels(): Promise<ModelOption[]>
   /** Stop one background task / subagent; the CLI answers with task_notification status `stopped`. */
   stopTask(taskId: string): Promise<void>
+  /** The context window by category (the data behind /context); null when the CLI cannot say. */
+  contextUsage(): Promise<ContextBreakdown | null>
   replyPermission(
     reqId: string,
     decision: 'allow' | 'deny',
@@ -148,6 +150,30 @@ class InputQueue implements AsyncIterable<SDKUserMessage> {
         return new Promise((res) => (this.waiter = res))
       }
     }
+  }
+}
+
+/** The SDK's /context answer, cut to what the context panel shows. */
+export function toContextBreakdown(r: unknown): ContextBreakdown | null {
+  const o = r && typeof r === 'object' ? (r as Record<string, unknown>) : undefined
+  if (!o || !Array.isArray(o['categories']) || typeof o['maxTokens'] !== 'number') return null
+  const kinds = new Set(['used', 'free', 'buffer', 'deferred'])
+  const categories: ContextBreakdown['categories'] = []
+  for (const c of o['categories'] as Array<Record<string, unknown>>) {
+    if (!c || typeof c['name'] !== 'string' || typeof c['tokens'] !== 'number') continue
+    const kind = typeof c['kind'] === 'string' && kinds.has(c['kind']) ? (c['kind'] as ContextBreakdown['categories'][number]['kind']) : c['isDeferred'] ? 'deferred' : 'used'
+    categories.push({ ...(typeof c['id'] === 'string' ? { id: c['id'] } : {}), name: c['name'], tokens: c['tokens'], kind })
+  }
+  const files = Array.isArray(o['memoryFiles']) ? (o['memoryFiles'] as Array<Record<string, unknown>>) : []
+  return {
+    categories,
+    totalTokens: typeof o['totalTokens'] === 'number' ? o['totalTokens'] : 0,
+    maxTokens: o['maxTokens'],
+    percentage: typeof o['percentage'] === 'number' ? o['percentage'] : 0,
+    model: typeof o['model'] === 'string' ? o['model'] : '',
+    memoryFiles: files
+      .filter((f) => f && typeof f['path'] === 'string' && typeof f['tokens'] === 'number')
+      .map((f) => ({ path: f['path'] as string, tokens: f['tokens'] as number }))
   }
 }
 
@@ -889,6 +915,14 @@ export async function startSdkSession(opts: AdapterOptions): Promise<AdapterSess
       }))
     },
     stopTask: (taskId) => q.stopTask(taskId),
+    async contextUsage() {
+      if (typeof q.getContextUsage !== 'function') return null
+      try {
+        return toContextBreakdown(await q.getContextUsage())
+      } catch {
+        return null
+      }
+    },
     replyPermission(reqId, decision, remember, updatedInput) {
       const p = pending.get(reqId)
       if (!p) return

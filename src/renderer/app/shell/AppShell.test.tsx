@@ -147,7 +147,7 @@ describe('AppShell', () => {
     act(() => onEvent({ localId, event: result(0.75) }))
     await waitFor(() => expect(screen.getByTestId('cost-meter')).toHaveTextContent('$0.7500'), )
     expect(screen.getByTestId('cost-meter')).toHaveAttribute('data-value', '0.75')
-    expect(screen.getByTestId('status-ctx')).toHaveTextContent('ctx 50%')
+    expect(screen.getByTestId('status-ctx')).toHaveTextContent('5.0k50%')
     // display name (family match), the raw id stays in the title
     expect(screen.getByTestId('status-model')).toHaveTextContent('Opus')
     expect(screen.getByTestId('status-model')).toHaveAttribute('title', 'opus-test')

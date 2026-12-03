@@ -21,6 +21,7 @@ beforeEach(() => {
     supportedModels: vi.fn(async () => []),
     stopTask: vi.fn(async () => {}),
     rewind: vi.fn(async () => ({ canRewind: true })),
+    contextUsage: vi.fn(async () => null),
     onEvent: vi.fn((cb: (p: SessionEventPayload) => void) => {
       listener = cb
       return () => {

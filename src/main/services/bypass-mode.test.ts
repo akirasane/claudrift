@@ -72,6 +72,7 @@ describe('SessionManager bypass gate', () => {
     setPermissionMode: vi.fn(async () => {}),
     supportedModels: vi.fn(async () => []),
     stopTask: vi.fn(async () => {}),
+    contextUsage: vi.fn(async () => null),
     rewindFiles: vi.fn(async () => ({ canRewind: true })),
     replyPermission: vi.fn(),
     done: new Promise<void>(() => {}),

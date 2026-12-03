@@ -37,6 +37,7 @@ export function registerSessionIpc(manager: SessionManager): Disposer {
     const a = SessionStopTaskSchema.parse(raw)
     return manager.stopTask(a.localId, a.taskId)
   })
+  ipcMain.handle(IpcChannels.sessionContextUsage, (_e, id: unknown) => manager.contextUsage(String(id)))
   ipcMain.handle(IpcChannels.sessionRewind, (_e, raw: unknown) => {
     const a = SessionRewindSchema.parse(raw)
     return manager.rewind(a.localId, a.messageId, a.dryRun)
@@ -55,6 +56,7 @@ export function registerSessionIpc(manager: SessionManager): Disposer {
     IpcChannels.sessionPermissionReply,
     IpcChannels.sessionSupportedModels,
     IpcChannels.sessionStopTask,
+    IpcChannels.sessionContextUsage,
     IpcChannels.sessionRewind,
     IpcChannels.pickDirectory
   )

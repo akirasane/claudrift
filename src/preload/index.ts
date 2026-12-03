@@ -29,6 +29,7 @@ const api: ClaudriftApi = {
     },
     supportedModels: (id) => ipcRenderer.invoke(IpcChannels.sessionSupportedModels, id),
     stopTask: (localId, taskId) => ipcRenderer.invoke(IpcChannels.sessionStopTask, { localId, taskId }),
+    contextUsage: (localId) => ipcRenderer.invoke(IpcChannels.sessionContextUsage, localId),
     rewind: (args) => ipcRenderer.invoke(IpcChannels.sessionRewind, args)
   },
   items: {

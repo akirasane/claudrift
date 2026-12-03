@@ -1,3 +1,4 @@
+import * as React from 'react'
 import { formatElapsed, formatTokens } from '@/features/chat/activity/format'
 import { TokenCount } from '@/features/chat/activity/TokenCount'
 import { selectLiveContext, selectTurnSummary } from '@/features/chat/model/selectors'
@@ -14,6 +15,7 @@ import { isBypass, modeLabel } from '@/features/chat/mode/modes'
 import { CavemanBadge, LimitsCluster } from '@/features/limits/UsageCluster'
 import { SaverToggle } from '@/features/limits/SaverToggle'
 import { RemoteToggle } from '@/features/limits/RemoteToggle'
+import { ContextPanel, ContextRing } from './ContextPanel'
 import { CostMeter } from './CostMeter'
 
 const STATE: Record<string, { label: string; dot: string }> = {
@@ -103,6 +105,7 @@ export function StatusBar(): React.JSX.Element {
   const bypass = isBypass(mode)
   const ctxLevel = ctx ? contextLevel(ctx.used, ctx.fraction) : 'ok'
   const claude = app ? `claude ${app.claudeVersion ?? '?'} (${app.claudeSource})` : undefined
+  const [ctxOpen, setCtxOpen] = React.useState(false)
 
   return (
     <footer
@@ -135,22 +138,30 @@ export function StatusBar(): React.JSX.Element {
       {ctx !== undefined && (
         <>
           {sep}
-          <span
+          <button
+            type="button"
             data-testid="status-ctx"
             data-estimated={ctx.assumed || (!!conv?.turn && !ctx.exact)}
             data-level={ctxLevel}
-            className={`tabular-nums ${CTX_TONE[ctxLevel]}`}
+            aria-haspopup="dialog"
+            onClick={() => setCtxOpen(true)}
+            className={`-mx-1 inline-flex items-center gap-1.5 rounded-xs px-1 tabular-nums hover:bg-bg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-from ${CTX_TONE[ctxLevel]}`}
             title={
               (ctx.assumed
                 ? 'Context window assumed until the first reply'
                 : conv?.turn && !ctx.exact
                   ? 'Context window used (estimated while streaming)'
-                  : 'Context window used') + `: ${formatTokens(ctx.used)} of ${formatTokens(ctx.window)} tokens.${CTX_HINT[ctxLevel]}`
+                  : 'Context window used') + `: ${formatTokens(ctx.used)} of ${formatTokens(ctx.window)} tokens.${CTX_HINT[ctxLevel]} Click for the breakdown.`
             }
           >
-            ctx {ctx.assumed || (conv?.turn && !ctx.exact) ? '~' : ''}
-            {Math.round(ctx.fraction * 100)}%
-          </span>
+            <ContextRing fraction={ctx.fraction} className={ctxLevel === 'ok' ? 'text-accent-from' : undefined} />
+            <span>
+              {ctx.assumed || (conv?.turn && !ctx.exact) ? '~' : ''}
+              {formatTokens(ctx.used)}
+            </span>
+            <span className="text-fg-muted">{Math.round(ctx.fraction * 100)}%</span>
+          </button>
+          {conv && ctxOpen && <ContextPanel conv={conv} used={ctx.used} limit={ctx.window} open onOpenChange={setCtxOpen} />}
         </>
       )}
       {conv && <TurnSegment conv={conv} />}

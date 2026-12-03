@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises'
 import type { ModelOption } from '../../shared/config'
 import type { SessionEvent, SessionStatus } from '../../shared/events'
 import type { SaverOptions } from '../../shared/saver'
-import type { ImageAttachment, PermissionReplyArgs, RewindResult, SessionStartArgs } from '../../shared/ipc'
+import type { ContextBreakdown, ImageAttachment, PermissionReplyArgs, RewindResult, SessionStartArgs } from '../../shared/ipc'
 import type { PluginRegistry } from './plugin-registry'
 import { BYPASS_DISABLED, startSdkSession, type AdapterOptions, type AdapterSession, type PermissionModeName } from './sdk-adapter'
 
@@ -203,6 +203,11 @@ export class SessionManager {
     const models = await this.get(localId).adapter.supportedModels()
     this.modelsCache = models
     return models
+  }
+  /** Null for a finished or unknown session rather than an error: the context panel just shows less. */
+  contextUsage(localId: string): Promise<ContextBreakdown | null> {
+    const s = this.sessions.get(localId)
+    return s?.adapter ? s.adapter.contextUsage() : Promise.resolve(null)
   }
   stopTask(localId: string, taskId: string): Promise<void> {
     return this.get(localId).adapter.stopTask(taskId)

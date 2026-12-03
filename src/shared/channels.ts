@@ -47,6 +47,7 @@ export const IpcChannels = {
   fsChanged: 'fs:changed',
   // ---- P3 ----
   sessionStopTask: 'session:stopTask',
+  sessionContextUsage: 'session:contextUsage',
   sessionRewind: 'session:rewind',
   itemsList: 'items:list',
   itemsCreate: 'items:create',
