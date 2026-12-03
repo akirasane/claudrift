@@ -517,10 +517,13 @@ export function reduce(conv: ConvState, e: SessionEvent, now = 0): ConvState {
 /** Optimistic local user prompt (live sessions do not echo it). */
 export function addUserItem(conv: ConvState, text: string, now = 0, images?: ImageAttachment[], messageId?: string): ConvState {
   const seq = conv.seq + 1
+  const item = { kind: 'user' as const, id: `i${seq}`, text, ...(images?.length ? { images } : {}), ...(messageId ? { messageId } : {}) }
+  // Sent while Claude is working: the CLI folds it into the running turn, so keep that turn going.
+  if (conv.turn && conv.status === 'running') return { ...conv, seq, items: [...conv.items, item] }
   // A new prompt starts a fresh live turn.
   const { turn: _t, ...base } = conv
   void _t
-  return { ...startTurn(base, now), seq, status: 'running', items: [...conv.items, { kind: 'user', id: `i${seq}`, text, ...(images?.length ? { images } : {}), ...(messageId ? { messageId } : {}) }] }
+  return { ...startTurn(base, now), seq, status: 'running', items: [...conv.items, item] }
 }
 
 /** Drop a pending permission after the user answered it. */

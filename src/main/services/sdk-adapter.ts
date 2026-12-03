@@ -842,6 +842,12 @@ export async function startSdkSession(opts: AdapterOptions): Promise<AdapterSess
 
   return {
     send(text, images, messageId) {
+      // Mid-turn: the CLI folds the message into the running turn after the current tool finishes (one result for
+      // both), like typing into Claude Code's terminal while it works. Keep the turn's usage and status as they are.
+      if (running) {
+        input.push(text, images, messageId)
+        return
+      }
       running = true
       acc.reset()
       opts.onEvent({ t: 'status', state: 'running' })

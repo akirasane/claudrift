@@ -137,6 +137,14 @@ describe('reducer', () => {
     expect(d.items[0]).toMatchObject({ kind: 'user', text: 'yo' })
   })
 
+  it('a message sent mid-turn joins the running turn instead of starting a new one', () => {
+    const running = addUserItem(fresh(), 'first', 1000)
+    const mid = addUserItem(running, 'also this', 5000)
+    expect(mid.turn).toBe(running.turn)
+    expect(mid.status).toBe('running')
+    expect(mid.items.map((i) => i.kind === 'user' && i.text)).toEqual(['first', 'also this'])
+  })
+
   it('result cost is the latest value, never summed', () => {
     const r = (costUsd: number): SessionEvent => ({
       t: 'result',

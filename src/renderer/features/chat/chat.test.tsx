@@ -179,6 +179,15 @@ describe('Composer', () => {
     expect(api.session.interrupt).toHaveBeenCalledTimes(2)
   })
 
+  it('a message typed while Claude works goes straight to the session, not the queue', async () => {
+    seed([{ t: 'status', state: 'running' }])
+    render(<Composer convId="c1" />)
+    await userEvent.type(screen.getByLabelText('Message'), 'also this{Enter}')
+    await waitFor(() => expect(api.session.send).toHaveBeenCalledWith(expect.objectContaining({ localId: 'L1', text: 'also this' })))
+    expect(useChatStore.getState().queues['c1']).toBeUndefined()
+    expect(useChatStore.getState().convs['c1']!.status).toBe('running')
+  })
+
   it('Esc while idle does nothing', () => {
     seed([{ t: 'status', state: 'idle' }])
     render(<Composer convId="c1" />)

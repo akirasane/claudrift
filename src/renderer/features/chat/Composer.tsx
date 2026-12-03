@@ -213,9 +213,15 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
     const imgs = images
     setText('')
     useChatStore.getState().setDraftImages(convId, [])
+    // While Claude works, a plain message goes straight in: the CLI hands it to Claude after the current tool, like
+    // typing into Claude Code's terminal. Slash commands, a pending approval or a session still starting wait in the queue.
     if (running) {
-      useChatStore.getState().enqueue(convId, value, imgs)
-      return
+      const c = useChatStore.getState().convs[convId]
+      const steer = !!c?.localId && c.status === 'running' && !hasPending && !value.startsWith('/')
+      if (!steer) {
+        useChatStore.getState().enqueue(convId, value, imgs)
+        return
+      }
     }
     void useChatStore.getState().submit(convId, value, imgs)
   }

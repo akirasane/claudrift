@@ -46,6 +46,18 @@ describe('file checkpointing / rewind', () => {
     s.close()
   })
 
+  it('a message sent mid-turn goes straight to the CLI without restarting the turn', async () => {
+    const h = harness()
+    const events: { t: string; state?: string }[] = []
+    const s = await startSdkSession({ cwd: 'C:/x', prompt: 'hi', queryImpl: h.impl, onEvent: (e) => events.push(e as { t: string }) })
+    const before = events.filter((e) => e.t === 'status').length
+    s.send('also this')
+    await new Promise((r) => setTimeout(r, 0))
+    expect(h.prompts.map((p) => p.message.content)).toHaveLength(2)
+    expect(events.filter((e) => e.t === 'status')).toHaveLength(before)
+    s.close()
+  })
+
   it('passes dryRun through and returns the SDK result', async () => {
     const rewind = vi.fn(async () => ({ canRewind: true, filesChanged: ['a.ts'], insertions: 2, deletions: 1 }))
     const h = harness(rewind)
