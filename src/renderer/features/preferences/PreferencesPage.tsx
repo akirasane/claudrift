@@ -683,6 +683,13 @@ export function PreferencesPage(): React.JSX.Element {
               >
                 <Toggle id="idle-compact" checked={prefs.idleCompact ?? true} data-testid="idle-compact" onCheckedChange={(v) => void set({ idleCompact: v })} />
               </Row>
+              <Row
+                label="Ponytail: write the least code that works"
+                hint="Loads the bundled Ponytail plugin (MIT, by Dietrich Gebert) into new chats. Claude reuses what the project already has, skips features nobody asked for and makes the smallest complete change; independent tests measured about 10% lower cost on coding tasks. Switch the level with /ponytail lite|full|ultra, or say “stop ponytail” in a chat. Claudrift only, your terminal Claude Code is unchanged. Skipped when Ponytail is already installed as a plugin or Node.js is not on PATH. Applies to new chats."
+                htmlFor="ponytail"
+              >
+                <Toggle id="ponytail" checked={prefs.ponytail ?? true} data-testid="ponytail" onCheckedChange={(v) => void set({ ponytail: v })} />
+              </Row>
             </Section>
             <Section id="chrome" title="Browser testing">
               <Row

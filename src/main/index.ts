@@ -23,6 +23,7 @@ import { SCHEDULE_SERVER_NAME, createScheduleMcpServer } from './services/schedu
 import { ADMIN_SERVER_NAME, ASSISTANT_AUTO_ALLOWED, ASSISTANT_SYSTEM_PROMPT, createAdminMcpServer } from './services/assistant-tools'
 import type { AssistantDeps } from './services/assistant-tools'
 import { McpService } from './services/mcp-service'
+import { bundledPlugins } from './services/bundled-plugins'
 import { PluginService } from './services/plugin-service'
 import { ItemsService } from './services/items-service'
 import { Trash } from './services/trash'
@@ -146,7 +147,16 @@ const manager: SessionManager = new SessionManager(
       ...(isAssistantDir(cwd) ? { [ADMIN_SERVER_NAME]: await createAdminMcpServer(adminDeps) } : {})
     }),
     appendSystemPrompt: (cwd) => (isAssistantDir(cwd) ? ASSISTANT_SYSTEM_PROMPT : undefined),
-    allowedTools: (cwd) => (isAssistantDir(cwd) ? ASSISTANT_AUTO_ALLOWED : undefined)
+    allowedTools: (cwd) => (isAssistantDir(cwd) ? ASSISTANT_AUTO_ALLOWED : undefined),
+    // Ponytail is for writing code; the assistant chat edits settings.
+    localPlugins: (cwd) =>
+      isAssistantDir(cwd)
+        ? undefined
+        : bundledPlugins({
+            ponytailDir: app.isPackaged ? join(process.resourcesPath, 'plugins', 'ponytail') : join(app.getAppPath(), 'vendor', 'ponytail'),
+            configDir: claudeConfigDir(),
+            enabled: () => prefs.get().ponytail
+          })
   }
 )
 // The assistant chat works in its own folder under userData, not in a project.

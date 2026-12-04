@@ -33,6 +33,8 @@ export interface SessionManagerDeps {
   appendSystemPrompt?: (cwd: string) => string | undefined
   /** Tools to run without a prompt for a new session in `cwd` (the assistant's read-only tools). */
   allowedTools?: (cwd: string) => string[] | undefined
+  /** Bundled plugins for a new user session in `cwd` (Ponytail) and the environment they need. Read at call time. */
+  localPlugins?: (cwd: string) => { paths: string[]; env?: Record<string, string> } | undefined
 }
 
 async function assertDirectory(cwd: string): Promise<void> {
@@ -81,6 +83,7 @@ export class SessionManager {
     const mcpServers = opts.internal ? undefined : await this.deps.mcpServers?.(args.cwd).catch(() => undefined)
     const extraAllowed = opts.internal ? undefined : this.deps.allowedTools?.(args.cwd)
     const appendPrompt = opts.internal ? undefined : this.deps.appendSystemPrompt?.(args.cwd)
+    const plugins = opts.internal ? undefined : this.deps.localPlugins?.(args.cwd)
     const localId = randomUUID()
     const live = { localId, cwd: args.cwd, tasks: new Set<string>() } as LiveSession
     if (opts.internal) this.internalIds.add(localId)
@@ -97,6 +100,8 @@ export class SessionManager {
         thinking: true,
         ...(model ? { model } : {}),
         ...(saver ? { saver } : {}),
+        ...(plugins?.paths.length ? { localPlugins: plugins.paths } : {}),
+        ...(plugins?.env ? { env: plugins.env } : {}),
         ...(mcpServers ? { mcpServers } : {}),
         ...(appendPrompt ? { appendSystemPrompt: appendPrompt } : {}),
         ...(extraAllowed?.length ? { extraAllowedTools: extraAllowed } : {}),

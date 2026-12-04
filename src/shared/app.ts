@@ -45,9 +45,14 @@ export interface AppPrefs {
   costAlertUsd: number
   /**
    * Compact a big chat (200k+ tokens) that has sat idle for about 50 minutes, just before its prompt cache lapses, so
-   * coming back does not re-read the whole context at full price. Spends tokens while you are away. Off by default.
+   * coming back does not re-read the whole context at full price. Spends tokens while you are away. On by default.
    */
   idleCompact: boolean
+  /**
+   * Load the bundled Ponytail plugin (vendor/ponytail) into every new chat: Claude writes the smallest change that
+   * works (reuse first, no unrequested abstractions). Claudrift only; needs `node` on PATH. On by default.
+   */
+  ponytail: boolean
   /**
    * With the rtk hook installed, `git log` becomes `rtk git log` and Claude Code, which no longer recognizes it as
    * read-only, asks. This lets read-only rtk commands (git status/log/diff/show, ls, tree, wc) through without asking,
@@ -89,7 +94,8 @@ export const DEFAULT_PREFS: AppPrefs = {
   claudeInChrome: false,
   toolCardsExpanded: false,
   costAlertUsd: 0,
-  idleCompact: false,
+  idleCompact: true,
+  ponytail: true,
   autoAllowRtk: true,
   resumeAsSummary: true,
   ultraSaver: false,
@@ -112,6 +118,7 @@ export type AppPrefsPatch = {
   toolCardsExpanded?: boolean
   costAlertUsd?: number
   idleCompact?: boolean
+  ponytail?: boolean
   autoAllowRtk?: boolean
   resumeAsSummary?: boolean
   ultraSaver?: boolean

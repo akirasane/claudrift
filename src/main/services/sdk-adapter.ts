@@ -60,6 +60,10 @@ export interface AdapterOptions {
   images?: ImageAttachment[]
   /** Token-saver mode (shared/saver.ts): extra environment, effort, no thinking, earlier compaction. */
   saver?: SaverOptions
+  /** Plugin folders loaded into this session only (e.g. the bundled Ponytail), on top of the user's installed plugins. */
+  localPlugins?: string[]
+  /** Extra environment for the CLI and its hooks, merged with the saver's. */
+  env?: Record<string, string>
   /** In-process MCP servers added to the session (e.g. the schedule tools). */
   mcpServers?: NonNullable<Options['mcpServers']>
   /** Added to Claude Code's own system prompt (the Claudrift assistant chat). */
@@ -752,7 +756,8 @@ export async function startSdkSession(opts: AdapterOptions): Promise<AdapterSess
     ...(opts.saver?.effort ? { effort: opts.saver.effort } : {}),
     ...(opts.saver?.autoCompactWindow ? { settings: { autoCompactWindow: opts.saver.autoCompactWindow } } : {}),
     // `env` replaces the child's environment, so inherit ours first.
-    ...(opts.saver?.env ? { env: { ...process.env, ...opts.saver.env } } : {}),
+    ...(opts.saver?.env || opts.env ? { env: { ...process.env, ...opts.saver?.env, ...opts.env } } : {}),
+    ...(opts.localPlugins?.length ? { plugins: opts.localPlugins.map((path) => ({ type: 'local' as const, path })) } : {}),
     permissionMode: (opts.permissionMode ?? 'default') as SdkPermissionMode,
     ...(opts.allowBypass ? { allowDangerouslySkipPermissions: true } : {}),
     ...(opts.model ? { model: opts.model } : {}),

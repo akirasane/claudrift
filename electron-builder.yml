@@ -11,6 +11,11 @@ extraResources:
   # The tray icon is read from disk (outside the asar).
   - from: build/icon.ico
     to: icon.ico
+  # Bundled Ponytail plugin (MIT), loaded into sessions by path; its hooks run under the user's node.
+  - from: vendor/ponytail
+    to: plugins/ponytail
+    filter:
+      - '**/*'
 asar: true
 asarUnpack:
   - node_modules/node-pty/**
