@@ -127,9 +127,26 @@ describe('FirstRunCard in the chat empty state', () => {
       </QueryClientProvider>
     )
     expect(await screen.findByTestId('first-run-card')).toBeTruthy()
-    expect(screen.getByText('Send a message to start the session.')).toBeTruthy()
+    expect(screen.getAllByTestId('starter-prompt')).toHaveLength(4)
     r.unmount()
     render(<MessageList convId="fr1" cwd="C:\proj" />)
     expect(screen.queryByTestId('first-run-card')).toBeNull()
+  })
+
+  it('a starter prompt fills the composer draft and does not send it', async () => {
+    const { MessageList } = await import('../chat/MessageList')
+    useChatStore.getState().createConv({ convId: 'fr2', cwd: 'C:\proj' })
+    render(<MessageList convId="fr2" cwd="C:\proj" />)
+    await userEvent.click(screen.getAllByTestId('starter-prompt')[0]!)
+    expect(useChatStore.getState().drafts['fr2']).toMatch(/^Explain how this codebase is organized/)
+    expect(useChatStore.getState().convs['fr2']?.items).toHaveLength(0)
+  })
+
+  it('without a project the empty state keeps the plain hint', async () => {
+    const { MessageList } = await import('../chat/MessageList')
+    useChatStore.getState().createConv({ convId: 'fr3', cwd: '' })
+    render(<MessageList convId="fr3" />)
+    expect(screen.getByText('Send a message to start the session.')).toBeTruthy()
+    expect(screen.queryByTestId('starter-prompts')).toBeNull()
   })
 })

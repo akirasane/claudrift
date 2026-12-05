@@ -145,7 +145,7 @@ export function FirstRunCard({ cwd, onOpenFolder }: FirstRunCardProps): React.JS
           }
         />
       </ul>
-      <p className="mt-2 text-sm text-fg-muted">Sign in types the command in a terminal. Press Enter there to run it.</p>
+      <p className="mt-2 text-sm text-fg-3">Sign in types the command in a terminal. Press Enter there to run it.</p>
       <div className="mt-3 flex justify-end">
         <Button size="sm" variant="ghost" data-testid="first-run-dismiss" onClick={dismiss}>
           Dismiss

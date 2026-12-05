@@ -1,9 +1,9 @@
 import { AlertTriangle, Copy, RotateCcw, Save } from 'lucide-react'
 import { Tabs } from 'radix-ui'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ConfigFileRef } from '@shared/config'
 import { BackupsButton } from '@/components/BackupsButton'
-import { Button, Spinner, toast } from '@/components/ui'
+import { Button, Kbd, Spinner, toast } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { setSettingsDirty } from './dirty-guard'
 import { FormTab } from './FormTab'
@@ -71,6 +71,21 @@ export function SettingsEditor({
   useEffect(() => () => setSettingsDirty(false), [])
 
   const canSave = buf.dirty && buf.parsed.ok && !buf.saving && buf.snapshot !== undefined
+  // Ctrl+S saves from the form too (the Raw JSON editor handles its own Ctrl+S and marks the event handled).
+  const saveRef = useRef<() => void>(() => {})
+  saveRef.current = () => {
+    if (canSave) void buf.save()
+  }
+  useEffect(() => {
+    if (tab === 'precedence') return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 's') return
+      e.preventDefault()
+      saveRef.current()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [tab])
   const copyPath = () => {
     const p = buf.snapshot?.path
     if (!p) return
@@ -145,14 +160,27 @@ export function SettingsEditor({
       </div>
 
       {tab !== 'precedence' && (
-        <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
-          {buf.dirty && <span className="mr-auto text-sm text-warn">Unsaved changes</span>}
+        <div
+          data-dirty={buf.dirty || undefined}
+          className={cn(
+            'flex items-center justify-end gap-2 rounded-md border px-3 py-2 transition-colors duration-fast',
+            buf.dirty ? 'border-border-strong bg-bg-2 shadow-md' : 'border-transparent'
+          )}
+        >
+          {buf.dirty && (
+            <span className="mr-auto flex items-center gap-2 text-sm">
+              <span className="size-1.5 rounded-full bg-warn" aria-hidden />
+              <span className="text-fg">Unsaved changes</span>
+              {buf.snapshot?.exists && <span className="text-fg-3">· a backup is made on save</span>}
+            </span>
+          )}
           <BackupsButton fileRef={fileRef} baseHash={buf.snapshot?.hash} dirty={buf.dirty} onRestored={buf.adoptSnapshot} />
           <Button variant="ghost" disabled={!buf.dirty} onClick={buf.revert}>
             <RotateCcw size={13} /> Revert
           </Button>
           <Button variant="primary" disabled={!canSave} onClick={() => void buf.save()}>
             <Save size={13} /> {buf.saving ? 'Saving…' : 'Save'}
+            {canSave && <Kbd className="ml-1 border-black/15 bg-black/5 text-on-accent">Ctrl S</Kbd>}
           </Button>
         </div>
       )}

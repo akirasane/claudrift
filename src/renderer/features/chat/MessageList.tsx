@@ -4,6 +4,7 @@ import * as React from 'react'
 import { cn } from '@/lib/cn'
 import { useChatStore } from '@/stores/chat-store'
 import { FirstRunCard } from '@/features/onboarding/FirstRunCard'
+import { StarterPrompts } from '@/features/onboarding/StarterPrompts'
 import { ItemView } from './ItemView'
 import { selectRows } from './model/selectors'
 import type { ChatRow } from './model/tool-groups'
@@ -85,7 +86,7 @@ export function MessageList({ convId, cwd }: { convId: string; cwd?: string }): 
         <div className="flex min-h-full flex-col items-center px-6 py-4 text-base text-fg-3">
           <div className="my-auto flex w-full flex-col items-center gap-4">
             {hasQueryClient && <FirstRunCard {...(cwd ? { cwd } : {})} />}
-            <span>Send a message to start the session.</span>
+            {cwd ? <StarterPrompts convId={convId} /> : <span>Send a message to start the session.</span>}
           </div>
         </div>
       ) : (
