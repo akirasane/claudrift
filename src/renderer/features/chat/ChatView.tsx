@@ -73,13 +73,19 @@ export function ChatView({ target }: { target: ChatTarget }): React.JSX.Element 
     >
       {has && <HistoryNotice convId={convId} />}
       {has ? <MessageList convId={convId} cwd={target.cwd} /> : <div className="flex-1" />}
-      {has && <RecapCard convId={convId} />}
-      {has && <ResumeBanner convId={convId} />}
-      {has && <TodoPanel convId={convId} />}
-      {has && <AgentDock convId={convId} />}
+      {has && (
+        // One dock for everything between the chat and the composer. Capped so it never squeezes the chat away;
+        // empty panels render nothing, so the dock collapses to zero height.
+        <div data-testid="chat-dock" className="ccw-dock flex max-h-[40%] min-h-0 shrink-0 flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0">
+          <RecapCard convId={convId} />
+          <ResumeBanner convId={convId} />
+          <TodoPanel convId={convId} />
+          <AgentDock convId={convId} />
+          <AuthHint convId={convId} cwd={target.cwd} />
+          <AutoResumeBanner convId={convId} />
+        </div>
+      )}
       {has && <WorkingRow convId={convId} />}
-      {has && <AuthHint convId={convId} cwd={target.cwd} />}
-      {has && <AutoResumeBanner convId={convId} />}
       <Composer
         convId={convId}
         disabled={missing || mirror}
