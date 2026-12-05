@@ -21,6 +21,7 @@ import { RemoteControlHub } from './services/remote-control'
 import { ScheduleService } from './services/schedule-service'
 import { SCHEDULE_SERVER_NAME, createScheduleMcpServer } from './services/schedule-tools'
 import { ADMIN_SERVER_NAME, ASSISTANT_AUTO_ALLOWED, ASSISTANT_SYSTEM_PROMPT, createAdminMcpServer } from './services/assistant-tools'
+import { TASK_FILE_PROMPT } from '../shared/task-file'
 import type { AssistantDeps } from './services/assistant-tools'
 import { McpService } from './services/mcp-service'
 import { bundledPlugins } from './services/bundled-plugins'
@@ -146,7 +147,7 @@ const manager: SessionManager = new SessionManager(
       [SCHEDULE_SERVER_NAME]: await createScheduleMcpServer(schedule, isAssistantDir(cwd) ? undefined : cwd),
       ...(isAssistantDir(cwd) ? { [ADMIN_SERVER_NAME]: await createAdminMcpServer(adminDeps) } : {})
     }),
-    appendSystemPrompt: (cwd) => (isAssistantDir(cwd) ? ASSISTANT_SYSTEM_PROMPT : undefined),
+    appendSystemPrompt: (cwd) => (isAssistantDir(cwd) ? ASSISTANT_SYSTEM_PROMPT : prefs.get().taskFile ? TASK_FILE_PROMPT : undefined),
     allowedTools: (cwd) => (isAssistantDir(cwd) ? ASSISTANT_AUTO_ALLOWED : undefined),
     // Ponytail is for writing code; the assistant chat edits settings.
     localPlugins: (cwd) =>

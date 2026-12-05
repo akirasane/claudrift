@@ -3,8 +3,9 @@ import * as React from 'react'
 import { cn } from '@/lib/cn'
 import { getCachedCtxWindow, useChatStore } from '@/stores/chat-store'
 import { assumedContextWindow } from '@shared/models'
-import { Button } from '@/components/ui'
+import { Button, Spinner, toast } from '@/components/ui'
 import { useWorkspaceStore } from '@/stores/workspace-store'
+import { DETAILED_COMPACT, summarizeToFreshChat } from '../model/fresh-start'
 import { idleCompactedAt } from '../model/idle-compact'
 import { cacheNote, buildRecap, recapPrompt, RECAP_MIN_USER_MESSAGES, type CacheNote, type Recap } from '../model/recap'
 import { selectLiveContext } from '../model/selectors'
@@ -12,6 +13,8 @@ import { formatElapsed, formatTokens } from './format'
 
 /** How long the window must have been out of focus before coming back shows a recap. */
 export const AWAY_MS = 5 * 60_000
+/** Opening an old chat whose last activity is at least this old shows a recap too. */
+export const STALE_RESUME_MS = 60 * 60_000
 
 export interface Returned {
   /** How long the window was away. */
@@ -46,6 +49,38 @@ export function useReturnedAfter(thresholdMs: number): [Returned | null, () => v
     }
   }, [thresholdMs])
   return [returned, React.useCallback(() => setReturned(null), [])]
+}
+
+/**
+ * An old chat opened from history (not live yet) whose last activity is at least `STALE_RESUME_MS` old: reported like a
+ * return from away, once per opening. Hidden again once the chat goes live.
+ */
+export function useStaleResume(convId: string): [Returned | null, () => void] {
+  const sessionId = useChatStore((s) => s.convs[convId]?.resumeSessionId)
+  const cwd = useChatStore((s) => s.convs[convId]?.cwd)
+  const live = useChatStore((s) => !!s.convs[convId]?.localId)
+  const loaded = useChatStore((s) => (s.convs[convId]?.items.length ?? 0) > 0)
+  const [stale, setStale] = React.useState<Returned | null>(null)
+  React.useEffect(() => {
+    const api = window.claudrift?.history
+    if (!sessionId || !cwd || live || !loaded || !api?.contextInfo) {
+      setStale(null)
+      return
+    }
+    let cancelled = false
+    api
+      .contextInfo({ sessionId, cwd })
+      .then((i) => {
+        if (cancelled || i?.lastActivity === undefined) return
+        const now = Date.now()
+        if (now - i.lastActivity >= STALE_RESUME_MS) setStale({ awayMs: now - i.lastActivity, at: now })
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [sessionId, cwd, live, loaded])
+  return [stale, React.useCallback(() => setStale(null), [])]
 }
 
 function Row({ label, children, testId }: { label: string; children: React.ReactNode; testId: string }): React.JSX.Element {
@@ -125,7 +160,14 @@ export function continueInNewChat(cwd: string, text: string): void {
  * on screen (no model call, no tokens). Hides itself when a turn starts.
  */
 export function RecapCard({ convId }: { convId: string }): React.JSX.Element | null {
-  const [returned, dismiss] = useReturnedAfter(AWAY_MS)
+  const [away, dismissAway] = useReturnedAfter(AWAY_MS)
+  const [stale, dismissStale] = useStaleResume(convId)
+  const returned = away ?? stale
+  const dismiss = React.useCallback(() => {
+    dismissAway()
+    dismissStale()
+  }, [dismissAway, dismissStale])
+  const [summarizing, setSummarizing] = React.useState(false)
   const status = useChatStore((s) => s.convs[convId]?.status)
   const busy = status === 'running' || status === 'waiting_permission'
   React.useEffect(() => {
@@ -153,8 +195,34 @@ export function RecapCard({ convId }: { convId: string }): React.JSX.Element | n
     // After a compaction the context is the smaller, post-compaction one.
     const tokens = compacted && !compacted.failed && compacted.postTokens ? compacted.postTokens : ctx?.used
     const text = recapPrompt(recap)
-    return { recap, cache: cacheNote(Math.max(idleMs, 0), tokens), compacted, awayMs: returned.awayMs, cwd: conv.cwd, text }
-  }, [returned, convId])
+    return {
+      recap,
+      cache: cacheNote(Math.max(idleMs, 0), tokens),
+      compacted,
+      awayMs: returned.awayMs,
+      cwd: conv.cwd,
+      text,
+      // How this card was reached: back from away, or an old chat opened from history.
+      resumed: !away,
+      live: !!conv.localId,
+      canSummarize: !!(conv.meta.sessionId ?? conv.resumeSessionId)
+    }
+  }, [returned, away, convId])
+
+  const compact = (): void => {
+    dismiss()
+    void useChatStore.getState().submit(convId, DETAILED_COMPACT)
+  }
+  const fresh = async (): Promise<void> => {
+    setSummarizing(true)
+    try {
+      await summarizeToFreshChat(convId)
+    } catch (err) {
+      toast.error('Could not summarize this chat', { description: err instanceof Error ? err.message : String(err) })
+    } finally {
+      setSummarizing(false)
+    }
+  }
 
   if (!view || busy) return null
   return (
@@ -166,8 +234,10 @@ export function RecapCard({ convId }: { convId: string }): React.JSX.Element | n
       <div className="overflow-hidden rounded-md border border-border bg-bg-1">
         <div className="flex h-7 items-center gap-1.5 px-2 text-xs text-fg-2">
           <History size={12} aria-hidden className="shrink-0 text-accent-text" />
-          <span>Welcome back</span>
-          <span className="text-fg-3">· away {formatElapsed(view.awayMs)}</span>
+          <span>{view.resumed ? 'Where this chat stands' : 'Welcome back'}</span>
+          <span className="text-fg-3">
+            · {view.resumed ? `last active ${formatElapsed(view.awayMs)} ago` : `away ${formatElapsed(view.awayMs)}`}
+          </span>
           <button
             type="button"
             aria-label="Dismiss recap"
@@ -179,7 +249,31 @@ export function RecapCard({ convId }: { convId: string }): React.JSX.Element | n
           </button>
         </div>
         <RecapBody recap={view.recap} cache={view.cache} compacted={view.compacted} />
-        <div className="flex items-center gap-2 border-t border-border px-3 py-1.5">
+        <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-1.5">
+          {view.live && (
+            <Button
+              size="sm"
+              variant="secondary"
+              data-testid="recap-compact"
+              title="Runs /compact with instructions to keep nearly every detail: decisions, files, commands, errors, open tasks and the next step."
+              onClick={compact}
+            >
+              Compact, keep details
+            </Button>
+          )}
+          {view.canSummarize && (
+            <Button
+              size="sm"
+              variant="secondary"
+              data-testid="recap-fresh"
+              disabled={summarizing}
+              title="Claude writes a summary (goal, done, still open), a new chat opens with it in the message box, and this tab closes. The old chat stays in Sessions."
+              onClick={() => void fresh()}
+            >
+              {summarizing && <Spinner size={12} />}
+              Summarize &amp; start fresh
+            </Button>
+          )}
           <Button
             size="sm"
             variant={view.cache?.cold ? 'primary' : 'secondary'}
@@ -189,7 +283,6 @@ export function RecapCard({ convId }: { convId: string }): React.JSX.Element | n
           >
             Continue in a new chat
           </Button>
-          <span className="text-xs text-fg-3">A new chat starts small, so there is no old context to re-read.</span>
         </div>
       </div>
     </section>

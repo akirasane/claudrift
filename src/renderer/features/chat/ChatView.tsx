@@ -7,6 +7,7 @@ import { AgentModal } from './tools/AgentModal'
 import { WorkingRow } from './activity/WorkingRow'
 import { RecapCard } from './activity/RecapCard'
 import { ResumeBanner } from './activity/ResumeBanner'
+import { TaskDoneCard } from './activity/TaskDoneCard'
 import { AutoResumeBanner } from '@/features/autoresume/AutoResumeBanner'
 import { AuthHint } from '@/features/onboarding/AuthHint'
 import { Composer } from './Composer'
@@ -78,6 +79,7 @@ export function ChatView({ target }: { target: ChatTarget }): React.JSX.Element 
         // empty panels render nothing, so the dock collapses to zero height.
         <div data-testid="chat-dock" className="ccw-dock flex max-h-[40%] min-h-0 shrink-0 flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0">
           <RecapCard convId={convId} />
+          <TaskDoneCard convId={convId} />
           <ResumeBanner convId={convId} />
           <TodoPanel convId={convId} />
           <AgentDock convId={convId} />

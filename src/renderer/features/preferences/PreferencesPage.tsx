@@ -677,6 +677,13 @@ export function PreferencesPage(): React.JSX.Element {
                 <Toggle id="resume-as-summary" checked={prefs.resumeAsSummary ?? true} data-testid="resume-as-summary" onCheckedChange={(v) => void set({ resumeAsSummary: v })} />
               </Row>
               <Row
+                label="Keep a task file"
+                hint="New chats are asked to write multi-step work as a checklist in TASKS.md at the project root, tick items as they are done and note what is still open. Progress then survives compaction, a summary or a new chat. Questions and one-step changes skip the file. Applies to new chats."
+                htmlFor="task-file"
+              >
+                <Toggle id="task-file" checked={prefs.taskFile ?? true} data-testid="task-file" onCheckedChange={(v) => void set({ taskFile: v })} />
+              </Row>
+              <Row
                 label="Compact big idle chats"
                 hint="Prompt caches last one hour. A chat over 200k tokens that has sat idle for about 50 minutes is compacted just before its cache lapses, while that is still cheap, so coming back does not re-read the whole context at full price. It spends tokens while you are away and drops detail from the chat. Needs Claudrift open."
                 htmlFor="idle-compact"

@@ -39,6 +39,7 @@ const PrefsFileSchema = z.object({
   ponytail: z.boolean().optional(),
   autoAllowRtk: z.boolean().optional(),
   resumeAsSummary: z.boolean().optional(),
+  taskFile: z.boolean().optional(),
   ultraSaver: z.boolean().optional(),
   ultraSaverParts: z.object({ caveman: z.boolean(), model: z.boolean(), compact: z.boolean() }).partial().optional(),
   ultraSaverConfig: z
@@ -79,6 +80,7 @@ export function mergePrefs(base: AppPrefs, patch: AppPrefsPatch): AppPrefs {
     ponytail: patch.ponytail ?? base.ponytail,
     autoAllowRtk: patch.autoAllowRtk ?? base.autoAllowRtk,
     resumeAsSummary: patch.resumeAsSummary ?? base.resumeAsSummary,
+    taskFile: patch.taskFile ?? base.taskFile,
     ultraSaver: patch.ultraSaver ?? base.ultraSaver,
     ultraSaverParts: { ...base.ultraSaverParts, ...clean(patch.ultraSaverParts) },
     ultraSaverConfig: { ...base.ultraSaverConfig, ...clean(patch.ultraSaverConfig) }

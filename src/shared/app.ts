@@ -65,6 +65,11 @@ export interface AppPrefs {
    * to resume everything. On by default.
    */
   resumeAsSummary: boolean
+  /**
+   * New chats get an instruction to keep multi-step work as a checklist in TASKS.md at the project root (see
+   * shared/task-file.ts), so progress survives compaction and new chats. On by default.
+   */
+  taskFile: boolean
   /** Ultra token-saver mode for new sessions (see shared/saver.ts). */
   ultraSaver: boolean
   ultraSaverParts: SaverParts
@@ -98,6 +103,7 @@ export const DEFAULT_PREFS: AppPrefs = {
   ponytail: true,
   autoAllowRtk: true,
   resumeAsSummary: true,
+  taskFile: true,
   ultraSaver: false,
   ultraSaverParts: { ...DEFAULT_SAVER_PARTS },
   ultraSaverConfig: { ...DEFAULT_SAVER_CONFIG }
@@ -121,6 +127,7 @@ export type AppPrefsPatch = {
   ponytail?: boolean
   autoAllowRtk?: boolean
   resumeAsSummary?: boolean
+  taskFile?: boolean
   ultraSaver?: boolean
   ultraSaverParts?: Partial<SaverParts>
   ultraSaverConfig?: Partial<SaverConfig>
