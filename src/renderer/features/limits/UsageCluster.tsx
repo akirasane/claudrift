@@ -48,7 +48,7 @@ function LimitItem({ kind, view, now }: { kind: 'five_hour' | 'seven_day'; view:
   if (!view) {
     return (
       <span data-testid={`limit-${kind}`} data-empty="" className="inline-flex items-center gap-1 text-fg-muted" aria-label={`${LABEL[kind]} limit: no data yet`}>
-        {short} --
+        {short} —
       </span>
     )
   }
@@ -80,7 +80,7 @@ function LimitItem({ kind, view, now }: { kind: 'five_hour' | 'seven_day'; view:
         />
       </span>
       <span data-testid={`limit-${kind}-pct`} className={TEXT[view.level]}>
-        {pct === undefined ? '--' : `${pct}%`}
+        {pct === undefined ? '—' : `${pct}%`}
       </span>
       {countdown && (
         <span data-testid={`limit-${kind}-reset`} className="text-fg-3">

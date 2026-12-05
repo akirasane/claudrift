@@ -108,7 +108,7 @@ export function ModelMenu({ convId, disabled }: { convId: string; disabled?: boo
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         disabled={disabled}
-        aria-label={`Model: ${label(current)}`}
+        aria-label={`Model: ${current ? label(current) : 'Default'}`}
         title="Choose model"
         className={cn(
           chipVariants(),
@@ -116,7 +116,8 @@ export function ModelMenu({ convId, disabled }: { convId: string; disabled?: boo
         )}
       >
         <Cpu size={12} aria-hidden />
-        {label(current)}
+        <span className="text-fg-3">Model</span>
+        {current ? label(current) : 'Default'}
         <ChevronDown size={11} aria-hidden />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

@@ -9,7 +9,7 @@ import { statusText, tabStatus, tabTitle, tabTooltip, type TabStatus } from './t
 
 const noDrag = { WebkitAppRegion: 'no-drag' } as React.CSSProperties
 
-const DOT: Record<Exclude<TabStatus, 'idle'>, string> = {
+export const DOT: Record<Exclude<TabStatus, 'idle'>, string> = {
   running: 'bg-info animate-pulse motion-reduce:animate-none',
   waiting: 'bg-warn',
   paused: 'bg-warn',

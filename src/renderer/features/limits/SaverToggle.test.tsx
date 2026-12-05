@@ -38,13 +38,13 @@ describe('SaverToggle', () => {
   it('shows OFF by default and saves the switch on click', async () => {
     mount()
     const b = await screen.findByTestId('status-saver')
-    expect(b).toHaveTextContent('SAVER')
-    expect(b).toHaveTextContent('OFF')
+    expect(b).toHaveTextContent('Saver')
+    expect(b).toHaveTextContent('off')
     expect(b.getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(b)
     await waitFor(() => expect(set).toHaveBeenCalledWith({ ultraSaver: true }))
     await waitFor(() => expect(screen.getByTestId('status-saver').getAttribute('aria-pressed')).toBe('true'))
-    expect(screen.getByTestId('status-saver')).toHaveTextContent('ON')
+    expect(screen.getByTestId('status-saver')).toHaveTextContent(/Saver\s*on/)
   })
 
   it('turns it back off', async () => {

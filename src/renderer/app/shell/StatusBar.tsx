@@ -27,6 +27,13 @@ const STATE: Record<string, { label: string; dot: string }> = {
   error: { label: 'Error', dot: 'bg-danger' }
 }
 
+/** Last folder of a path, so the status bar stays readable; the full path is in the title. */
+export function shortPath(p: string): string {
+  const parts = p.split(/[\\/]/).filter(Boolean)
+  const slash = p.includes('\\') ? '\\' : '/'
+  return parts.length > 1 ? `…${slash}${parts[parts.length - 1]}` : p
+}
+
 const sep = (
   <span className="text-fg-muted" aria-hidden>
     ·
@@ -238,7 +245,7 @@ export function StatusBar(): React.JSX.Element {
         <LimitsCluster />
         {conv?.cwd && (
           <span data-testid="status-cwd" className="min-w-0 truncate font-mono" title={conv.cwd}>
-            {conv.cwd}
+            {shortPath(conv.cwd)}
           </span>
         )}
         {conv?.cwd && <ProjectSegment cwd={conv.cwd} busy={conv.status === 'running'} />}

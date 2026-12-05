@@ -44,8 +44,8 @@ export function SaverToggle(): React.JSX.Element {
         )}
       >
         <Zap size={11} aria-hidden />
-        <span className="font-medium">SAVER</span>
-        <span>{on ? 'ON' : 'OFF'}</span>
+        <span>Saver</span>
+        <span>{on ? 'on' : 'off'}</span>
       </button>
     </Tooltip>
   )

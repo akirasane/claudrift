@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react'
 import type { HistorySessionInfo } from '@shared/events'
 import { Button, Kbd, toast, Tooltip } from '@/components/ui'
 import { DeleteSessionDialog } from '@/features/sessions/DeleteSessionDialog'
+import { DOT } from '@/features/tabs/TabStrip'
+import { statusText, tabStatus } from '@/features/tabs/tab-status'
 import { filterSessions, groupByDay } from '@/features/sessions/group'
 import { queryKeys, useSessions } from '@/features/sessions/queries'
 import { useTranscriptSearch } from '@/features/sessions/use-transcript-search'
@@ -37,6 +39,7 @@ export function SessionList({ disabled }: { disabled?: boolean }): React.JSX.Ele
   const conv = useChatStore((s) => (activeConvId ? s.convs[activeConvId] : undefined))
   const tabs = useWorkspaceStore((s) => s.tabs)
   const convs = useChatStore((s) => s.convs)
+  const unread = useWorkspaceStore((s) => s.unread)
   const openIds = new Set(tabs.map((t) => t.sessionId).filter((x): x is string => !!x))
   const { data: sessions, isLoading, error } = useSessions(cwd)
 
@@ -62,6 +65,12 @@ export function SessionList({ disabled }: { disabled?: boolean }): React.JSX.Ele
     const tab = tabs.find((t) => t.sessionId === s.sessionId)
     const c = tab ? convs[tab.convId] : undefined
     return c && isBusyConv(c) ? 'Stop this session before deleting it' : undefined
+  }
+
+  /** Status of the tab that has this session open, or undefined when no tab has it. */
+  const openStatus = (sessionId: string): ReturnType<typeof tabStatus> | undefined => {
+    const tab = tabs.find((t) => t.sessionId === sessionId)
+    return tab ? tabStatus(convs[tab.convId], !!unread[tab.convId]) : undefined
   }
 
   const refresh = (): Promise<void> => (cwd ? qc.invalidateQueries({ queryKey: queryKeys.sessions(cwd) }) : Promise.resolve())
@@ -98,9 +107,11 @@ export function SessionList({ disabled }: { disabled?: boolean }): React.JSX.Ele
   return (
     <div className="flex min-h-0 flex-1 flex-col border-t border-border" data-testid="session-list">
       <div className="flex items-center gap-1.5 px-2 pb-1 pt-2">
-        <Button variant="secondary" className="min-w-0 flex-1" disabled={disabled || !cwd} onClick={newSession}>
-          <Plus size={14} aria-hidden /> New session
-        </Button>
+        <Tooltip content={<span className="flex items-center gap-1.5">New session <Kbd>Ctrl N</Kbd></span>}>
+          <Button variant="primary" className="min-w-0 flex-1" disabled={disabled || !cwd} onClick={newSession}>
+            <Plus size={14} aria-hidden /> New session
+          </Button>
+        </Tooltip>
       </div>
       {showSearch && (
         <div className="relative px-2 pb-1.5">
@@ -179,6 +190,7 @@ export function SessionList({ disabled }: { disabled?: boolean }): React.JSX.Ele
                 const i = index++
                 const active = activeSessionId === s.sessionId
                 const reason = busyReason(s)
+                const status = openStatus(s.sessionId)
                 return (
                   <li
                     key={s.sessionId}
@@ -218,13 +230,14 @@ export function SessionList({ disabled }: { disabled?: boolean }): React.JSX.Ele
                         )}
                       >
                         <span className="flex items-center gap-1.5 truncate text-base text-fg">
-                          {openIds.has(s.sessionId) && (
+                          {openIds.has(s.sessionId) && status && (
                             <span
                               data-testid="open-dot"
-                              title="Open in a tab"
-                              aria-label="Open in a tab"
+                              data-status={status}
+                              title={status === 'idle' ? 'Open in a tab' : `Open in a tab: ${statusText(status)}`}
+                              aria-label={status === 'idle' ? 'Open in a tab' : `Open in a tab: ${statusText(status)}`}
                               role="img"
-                              className={cn('size-1.5 shrink-0 rounded-full bg-accent-to', active && 'ccw-pop')}
+                              className={cn('size-1.5 shrink-0 rounded-full', status === 'idle' ? 'bg-fg-3' : DOT[status], active && 'ccw-pop')}
                             />
                           )}
                           <span className="truncate">{s.title}</span>

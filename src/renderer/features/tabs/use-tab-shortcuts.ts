@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useWorkspaceStore } from '@/stores/workspace-store'
 
-/** Ctrl+T / W / Tab / Shift+Tab / 1..9. Ignored inside the terminal (`.xterm`), where bash owns these keys. */
+/** Ctrl+T / N / W / Tab / Shift+Tab / 1..9. Ignored inside the terminal (`.xterm`), where bash owns these keys. */
 export function useTabShortcuts(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -13,6 +13,9 @@ export function useTabShortcuts(): void {
       if (key === 't' && !e.shiftKey) {
         e.preventDefault()
         if (!e.repeat) ws.newTab()
+      } else if (key === 'n' && !e.shiftKey) {
+        e.preventDefault()
+        if (!e.repeat && ws.cwd) ws.newSession()
       } else if (key === 'w' && !e.shiftKey) {
         e.preventDefault()
         if (!e.repeat && ws.activeConvId) void ws.closeTab(ws.activeConvId)

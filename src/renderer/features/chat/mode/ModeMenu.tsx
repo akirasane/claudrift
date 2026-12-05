@@ -35,6 +35,7 @@ export function ModeMenu({ convId, disabled }: { convId: string; disabled?: bool
         )}
       >
         {bypass ? <ShieldAlert size={12} aria-hidden /> : <ShieldCheck size={12} aria-hidden />}
+        <span className={bypass ? undefined : 'text-fg-3'}>Mode</span>
         {modeLabel(mode)}
         <ChevronDown size={11} aria-hidden />
       </DropdownMenu.Trigger>

@@ -168,8 +168,8 @@ export function RemoteToggle(): React.JSX.Element {
           )}
         >
           <Radio size={11} aria-hidden />
-          <span className="font-medium">REMOTE</span>
-          <span>{s.status === 'error' ? 'ERR' : s.status === 'starting' ? '...' : active ? 'ON' : 'OFF'}</span>
+          <span>Remote</span>
+          <span>{s.status === 'error' ? 'ERR' : s.status === 'starting' ? '…' : active ? 'on' : 'off'}</span>
           {others.length > 0 && <span data-testid="remote-others" className="text-fg-3">+{others.length}</span>}
         </button>
       </Tooltip>

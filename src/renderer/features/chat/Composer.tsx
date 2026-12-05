@@ -409,7 +409,7 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
                 </>
               ) : (
                 <>
-                  <Kbd>Enter</Kbd> to send
+                  <Kbd>Enter</Kbd> send · <Kbd>Shift Enter</Kbd> new line
                 </>
               )}
             </span>

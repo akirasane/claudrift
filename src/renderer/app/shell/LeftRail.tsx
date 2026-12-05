@@ -1,11 +1,13 @@
 import { Blocks, Bot, CalendarClock, ChartColumn, FileText, GitBranch, LifeBuoy, MessagesSquare, Plug, Settings, SlidersHorizontal, Sparkles, Webhook } from 'lucide-react'
+import { Tooltip } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import type { AppView } from '@/stores/workspace-store'
 import { useWorkspaceStore } from '@/stores/workspace-store'
 import { ProjectPicker } from './ProjectPicker'
 import { SessionList } from './SessionList'
 
-function NavRow({
+/** Icon-only nav button. The label stays in the DOM (sr-only) so it is the accessible name and the visible tooltip. */
+function RailButton({
   view,
   label,
   icon: Icon,
@@ -19,43 +21,49 @@ function NavRow({
   const active = useWorkspaceStore((s) => s.view === view)
   const setView = useWorkspaceStore((s) => s.setView)
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      aria-current={active ? 'page' : undefined}
-      onClick={() => setView(view)}
-      className={cn(
-        'flex h-[30px] w-full items-center gap-2 rounded-sm px-2 text-base text-fg-2 transition-colors duration-fast hover:bg-bg-3 hover:text-fg disabled:opacity-45',
-        active && 'bg-accent-tint text-fg'
-      )}
-    >
-      <Icon size={14} aria-hidden />
-      <span className="truncate">{label}</span>
-    </button>
+    <Tooltip content={label} side="right">
+      <button
+        type="button"
+        disabled={disabled}
+        aria-current={active ? 'page' : undefined}
+        onClick={() => setView(view)}
+        className={cn(
+          'flex size-9 shrink-0 items-center justify-center rounded-sm text-fg-3 outline-none transition-colors duration-fast hover:bg-bg-3 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-to disabled:opacity-45',
+          active && 'bg-accent-tint text-fg'
+        )}
+      >
+        <Icon size={17} aria-hidden />
+        <span className="sr-only">{label}</span>
+      </button>
+    </Tooltip>
   )
 }
 
 export function LeftRail({ disabled }: { disabled?: boolean }): React.JSX.Element {
   return (
-    <aside data-testid="left-rail" className="flex w-[232px] shrink-0 flex-col border-r border-border bg-bg-1">
-      <ProjectPicker />
-      <nav aria-label="Main" className="grid grid-cols-2 gap-0.5 px-2 pb-2">
-        <NavRow view="chat" label="Sessions" icon={MessagesSquare} />
-        <NavRow view="mcp" label="MCP" icon={Plug} />
-        <NavRow view="plugins" label="Plugins" icon={Blocks} />
-        <NavRow view="memory" label="Memory" icon={FileText} />
-        <NavRow view="skills" label="Skills" icon={Sparkles} />
-        <NavRow view="agents" label="Agents" icon={Bot} />
-        <NavRow view="hooks" label="Hooks" icon={Webhook} />
-        <NavRow view="usage" label="Usage" icon={ChartColumn} />
-        <NavRow view="git" label="Git" icon={GitBranch} />
-        <NavRow view="schedule" label="Schedule" icon={CalendarClock} />
-      </nav>
-      <SessionList disabled={disabled} />
-      <div className="flex flex-col gap-0.5 border-t border-border p-2">
-        <NavRow view="assistant" label="Assistant" icon={LifeBuoy} />
-        <NavRow view="settings" label="Settings" icon={Settings} />
-        <NavRow view="preferences" label="Preferences" icon={SlidersHorizontal} />
+    <aside data-testid="left-rail" className="flex shrink-0 border-r border-border bg-bg-1">
+      <div className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r border-border py-2">
+        <nav aria-label="Main" className="flex flex-col items-center gap-1">
+          <RailButton view="chat" label="Sessions" icon={MessagesSquare} />
+          <RailButton view="mcp" label="MCP" icon={Plug} />
+          <RailButton view="plugins" label="Plugins" icon={Blocks} />
+          <RailButton view="skills" label="Skills" icon={Sparkles} />
+          <RailButton view="agents" label="Agents" icon={Bot} />
+          <RailButton view="hooks" label="Hooks" icon={Webhook} />
+          <RailButton view="memory" label="Memory" icon={FileText} />
+          <RailButton view="usage" label="Usage" icon={ChartColumn} />
+          <RailButton view="git" label="Git" icon={GitBranch} />
+          <RailButton view="schedule" label="Schedule" icon={CalendarClock} />
+        </nav>
+        <div className="mt-auto flex flex-col items-center gap-1">
+          <RailButton view="assistant" label="Assistant" icon={LifeBuoy} />
+          <RailButton view="settings" label="Settings" icon={Settings} />
+          <RailButton view="preferences" label="Preferences" icon={SlidersHorizontal} />
+        </div>
+      </div>
+      <div className="flex w-[248px] min-w-0 flex-col">
+        <ProjectPicker />
+        <SessionList disabled={disabled} />
       </div>
     </aside>
   )

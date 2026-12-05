@@ -38,7 +38,7 @@ export function CostMeter({ value }: { value: number | undefined }): React.JSX.E
       className="tabular-nums text-fg-2"
       title="Session cost (latest reported total)"
     >
-      {value === undefined ? '$--' : `$${shown.toFixed(4)}`}
+      {value === undefined ? '$—' : `$${shown.toFixed(value >= 1 ? 2 : 4)}`}
     </span>
   )
 }

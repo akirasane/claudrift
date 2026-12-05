@@ -60,12 +60,12 @@ const settle = async (): Promise<void> => {
 }
 
 describe('StatusBar usage limits', () => {
-  it('shows "--" placeholders and the first-message hint when nothing has arrived', async () => {
+  it('shows "—" placeholders and the first-message hint when nothing has arrived', async () => {
     mount()
     await settle()
     const box = screen.getByTestId('status-limits')
     expect(box).toHaveAttribute('data-empty')
-    expect(box.textContent).toMatch(/5h --\s*7d --/)
+    expect(box.textContent).toMatch(/5h —\s*7d —/)
     expect(box.getAttribute('aria-label')).toMatch(/Updates after the first message of a session/)
   })
 
