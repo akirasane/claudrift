@@ -20,6 +20,7 @@ import { AddDirButton, ExtraDirsChips } from './ExtraDirsBar'
 import { selectExtraDirs, useExtraDirs } from '@/stores/extra-dirs-store'
 import { useWorkspaceStore } from '@/stores/workspace-store'
 import { usePaletteStore } from '../palette/palette-store'
+import { requestRunInTerminal } from '@/lib/terminal-bus'
 import { MENTION_LISTBOX_ID, MentionPopup, mentionOptionId } from './MentionPopup'
 import { IMAGE_MEDIA_TYPES, type ImageAttachment } from '@shared/ipc'
 
@@ -194,6 +195,11 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
         break
       case 'export':
         void exportConversation(convId)
+        break
+      case 'terminal':
+        // Typed, not run (same as Sign in): the user presses Enter in the terminal.
+        requestRunInTerminal({ cwd: cwd ?? '', command: a.command })
+        toast.info('This command needs the interactive Claude CLI. Press Enter in the terminal to run it.')
         break
     }
   }

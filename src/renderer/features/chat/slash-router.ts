@@ -5,6 +5,7 @@ import type { AppView } from '@/stores/workspace-store'
  * - `/context /cost /usage /config k=v /mcp /agents` are answered by the CLI as text: pass through.
  * - `/help /memory /permissions` come back "isn't available in this environment": the app does them.
  * - `/clear` is silent in the CLI, so the app also has to clear the visible transcript.
+ * - `/design-login /login /logout` need the interactive CLI: the app types them into its terminal.
  */
 export type SlashAction =
   | { kind: 'clear' }
@@ -13,6 +14,7 @@ export type SlashAction =
   | { kind: 'palette' }
   | { kind: 'remote'; name?: string }
   | { kind: 'export' }
+  | { kind: 'terminal'; command: string }
 
 /** Bare commands that open an app page instead of being sent to the model. */
 const VIEW_COMMANDS: Record<string, AppView> = {
@@ -27,6 +29,9 @@ const VIEW_COMMANDS: Record<string, AppView> = {
   hooks: 'hooks',
   skills: 'skills'
 }
+
+/** Interactive-only CLI commands (the SDK answers "isn't available in this environment"). */
+const TERMINAL_COMMANDS = new Set(['design-login', 'login', 'logout'])
 
 /** Returns the action for an app-handled command, or null to send the text to the session unchanged. */
 export function routeSlash(text: string, userCommands?: ReadonlySet<string>): SlashAction | null {
@@ -44,6 +49,7 @@ export function routeSlash(text: string, userCommands?: ReadonlySet<string>): Sl
   if (name === 'clear') return { kind: 'clear' }
   if (name === 'help') return { kind: 'palette' }
   if (name === 'export') return { kind: 'export' }
+  if (TERMINAL_COMMANDS.has(name)) return { kind: 'terminal', command: `claude "/${name}"` }
   const view = VIEW_COMMANDS[name]
   return view ? { kind: 'view', view } : null
 }

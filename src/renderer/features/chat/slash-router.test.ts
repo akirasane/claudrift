@@ -22,6 +22,10 @@ describe('routeSlash', () => {
     expect(routeSlash('/rc my phone')).toEqual({ kind: 'remote', name: 'my phone' })
   })
 
+  it('sends interactive-only commands to the terminal', () => {
+    expect(routeSlash('/design-login')).toEqual({ kind: 'terminal', command: 'claude "/design-login"' })
+    expect(routeSlash('/login')).toEqual({ kind: 'terminal', command: 'claude "/login"' })
+  })
   it('routes bare /export, passes /export with args', () => {
     expect(routeSlash('/export')).toEqual({ kind: 'export' })
     expect(routeSlash('/export now')).toBeNull()
