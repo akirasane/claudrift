@@ -3,28 +3,28 @@
 import type { ITerminalOptions, ITheme } from '@xterm/xterm'
 
 export const TERMINAL_THEME: ITheme = {
-  background: '#101014',
-  foreground: '#D4D4DC',
-  cursor: '#A78BFA',
-  cursorAccent: '#101014',
-  selectionBackground: 'rgba(139, 92, 246, 0.25)',
-  selectionInactiveBackground: 'rgba(139, 92, 246, 0.14)',
-  black: '#3A3A45',
+  background: '#0E0E10',
+  foreground: '#D4D4D8',
+  cursor: '#E4E4E7',
+  cursorAccent: '#0E0E10',
+  selectionBackground: 'rgba(255, 255, 255, 0.18)',
+  selectionInactiveBackground: 'rgba(255, 255, 255, 0.10)',
+  black: '#3F3F46',
   red: '#F87171',
   green: '#4ADE80',
   yellow: '#FBBF24',
   blue: '#60A5FA',
   magenta: '#C084FC',
   cyan: '#22D3EE',
-  white: '#D4D4DC',
-  brightBlack: '#82828F',
+  white: '#D4D4D8',
+  brightBlack: '#8B8B93',
   brightRed: '#FCA5A5',
   brightGreen: '#86EFAC',
   brightYellow: '#FDE68A',
   brightBlue: '#93C5FD',
   brightMagenta: '#D8B4FE',
   brightCyan: '#67E8F9',
-  brightWhite: '#F4F4F7'
+  brightWhite: '#FAFAFA'
 }
 
 /**

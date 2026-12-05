@@ -17,7 +17,7 @@ export const Checkbox = React.forwardRef<React.ComponentRef<typeof RadixCheckbox
         'inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-xs border border-border-strong bg-bg-1 text-fg ' +
           'transition-colors duration-fast ' +
           'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-text ' +
-          'data-[state=checked]:border-transparent data-[state=checked]:bg-accent-solid ' +
+          'data-[state=checked]:border-transparent data-[state=checked]:bg-accent-solid data-[state=checked]:text-on-accent ' +
           'disabled:cursor-not-allowed disabled:opacity-[0.42]',
         className
       )}

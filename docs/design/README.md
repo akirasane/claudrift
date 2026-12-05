@@ -40,7 +40,7 @@ All interactive elements: hover lifts 1px (buttons) or raises the bg (rows), pre
 | Component | Variants | States |
 |---|---|---|
 | Button | primary (accent-solid, white text, glow), secondary (bg-2 + border-strong), ghost, danger (tint); sizes 30 / 24, icon 28 / 24 | default, hover, active, focus, disabled |
-| Input | text, mono | default, hover, focus (violet border + 3px 18% ring), error (danger border + tint ring, help text in danger), disabled |
+| Input | text, mono | default, hover, focus (zinc-300 border + 3px 18% ring), error (danger border + tint ring, help text in danger), disabled |
 | Chip | neutral, selected (accent tint), ok, warn, danger, running; 24 high | default, hover, active |
 | Status pill | run (spinner), done (check), err (x); 22 high | glyphs are stacked and crossfade + scale on state change; err shakes once (360ms) |
 | Toggle | 30 x 18, knob 12 | off, on (accent-solid), disabled; knob uses spring easing |
@@ -68,52 +68,52 @@ All interactive elements: hover lifts 1px (buttons) or raises the bg (rows), pre
 
 ```json
 {
-  "background": "#101014",
-  "foreground": "#D4D4DC",
-  "cursor": "#A78BFA",
-  "cursorAccent": "#101014",
-  "selectionBackground": "rgba(139, 92, 246, 0.25)",
-  "selectionInactiveBackground": "rgba(139, 92, 246, 0.14)",
-  "black": "#3A3A45",
+  "background": "#0E0E10",
+  "foreground": "#D4D4D8",
+  "cursor": "#E4E4E7",
+  "cursorAccent": "#0E0E10",
+  "selectionBackground": "rgba(255, 255, 255, 0.18)",
+  "selectionInactiveBackground": "rgba(255, 255, 255, 0.10)",
+  "black": "#3F3F46",
   "red": "#F87171",
   "green": "#4ADE80",
   "yellow": "#FBBF24",
   "blue": "#60A5FA",
   "magenta": "#C084FC",
   "cyan": "#22D3EE",
-  "white": "#D4D4DC",
-  "brightBlack": "#82828F",
+  "white": "#D4D4D8",
+  "brightBlack": "#8B8B93",
   "brightRed": "#FCA5A5",
   "brightGreen": "#86EFAC",
   "brightYellow": "#FDE68A",
   "brightBlue": "#93C5FD",
   "brightMagenta": "#D8B4FE",
   "brightCyan": "#67E8F9",
-  "brightWhite": "#F4F4F7"
+  "brightWhite": "#FAFAFA"
 }
 ```
 
-Terminal options: `fontFamily: '"Geist Mono", "Cascadia Code", Consolas, monospace'`, `fontSize: 13`, `lineHeight: 1.5`, `cursorBlink: true`, `cursorStyle: 'block'`, `scrollback: 10000`, `allowTransparency: true`. Use the WebGL renderer with ligatures on. Search decorations: `matchBackground: 'rgba(251,191,36,0.22)'`, `matchBorder: 'rgba(251,191,36,0.35)'`, `activeMatchBackground: '#FBBF24'`, `activeMatchColorOverviewRuler: '#FBBF24'`. The cursor glow (`box-shadow 0 0 10px rgba(167,139,250,.65)`) and the top fade are DOM overlays, not xterm options.
+Terminal options: `fontFamily: '"Geist Mono", "Cascadia Code", Consolas, monospace'`, `fontSize: 13`, `lineHeight: 1.5`, `cursorBlink: true`, `cursorStyle: 'block'`, `scrollback: 10000`, `allowTransparency: true`. Use the WebGL renderer with ligatures on. Search decorations: `matchBackground: 'rgba(251,191,36,0.22)'`, `matchBorder: 'rgba(251,191,36,0.35)'`, `activeMatchBackground: '#FBBF24'`, `activeMatchColorOverviewRuler: '#FBBF24'`. The cursor glow (`box-shadow 0 0 10px rgba(228,228,231,.45)`) and the top fade are DOM overlays, not xterm options.
 
 ## Contrast check (WCAG 2.1, computed)
 
 | Foreground | bg-0 | bg-1 | bg-2 | bg-3 | Verdict |
 |---|---|---|---|---|---|
-| text-primary #ECECF1 | 16.80 | 16.12 | 15.31 | 14.23 | AA/AAA |
-| text-secondary #9A9AA8 | 7.12 | 6.84 | 6.49 | 6.03 | AA/AAA |
-| text-tertiary #82828F | 5.22 | 5.01 | 4.76 | 4.42 | AA on bg-0..2; on bg-3 large text only |
-| text-muted #62626F | 3.29 | 3.16 | 3.00 | 2.79 | Fails AA. Use only for placeholders, disabled text, decoration |
-| accent-text #A78BFA | 7.27 | 6.98 | 6.63 | 6.16 | AA |
+| text-primary #FAFAFA | 19.06 | 18.48 | 17.31 | 15.57 | AA/AAA |
+| text-secondary #A1A1AA | 7.76 | 7.52 | 7.05 | 6.34 | AA/AAA |
+| text-tertiary #8B8B93 | 5.89 | 5.70 | 5.35 | 4.81 | AA on bg-0..3 |
+| text-muted #63636B | 3.34 | 3.24 | 3.04 | 2.73 | Fails AA. Use only for placeholders, disabled text, decoration |
+| accent-text #E4E4E7 | 15.68 | 15.20 | 14.24 | 12.81 | AA/AAA |
 | ok #4ADE80 | 11.35 | 10.89 | 10.35 | 9.61 | AA |
 | warn #FBBF24 | 11.85 | 11.37 | 10.80 | 10.04 | AA |
 | danger #F87171 | 7.15 | 6.86 | 6.52 | 6.06 | AA |
 | info #60A5FA | 7.78 | 7.47 | 7.09 | 6.59 | AA |
-| ANSI (all except black) | | 6.86 to 17.29 on #101014 | | | AA |
-| ANSI black #3A3A45 | | 1.69 | | | Background role only |
+| ANSI (all except black) | | 5.70 to 18.48 on #0E0E10 | | | AA |
+| ANSI black #3F3F46 | | 1.85 | | | Background role only |
 
-- White on accent: #FFF on #8B5CF6 is 4.23 and on #3B82F6 is 3.68, so both fail for text. Filled buttons with labels therefore use `--accent-solid` (#7C3AED 5.70 to #2563EB 5.17). The SPEC gradient stays for borders, rings, the caret and icons, where 3:1 is enough for non-text.
+- Minimal dark (2026-12): the violet/blue accent is gone. Primary fills use `--accent-solid` (#FAFAFA to #E4E4E7) with `--text-on-accent` #09090B (19.06 / 15.68). Neutral zinc `--accent-from`/`--accent-to` (#D4D4D8 / #A1A1AA) draw focus borders, spinners and progress bars.
 - Semantic text on its own 10% tint stays above 6:1 (ok 9.66, warn 9.91, danger 6.30).
-- Assumption: `--text-tertiary` (#82828F) is an addition to the SPEC palette. It is needed because SPEC muted (#62626F) cannot carry readable meta text at AA.
+- Assumption: `--text-tertiary` (#8B8B93) is an addition to the SPEC palette. It is needed because SPEC muted (#63636B) cannot carry readable meta text at AA.
 
 ## Data visualization (P4)
 
@@ -121,12 +121,12 @@ Charts are hand-rolled SVG (no chart library) and take every color from tokens, 
 
 | Token | Color | Same as |
 |---|---|---|
-| `--chart-1` | violet `#A78BFA` | `--accent-text` |
+| `--chart-1` | light gray `#E4E4E7` | `--accent-text` |
 | `--chart-2` | blue `#60A5FA` | `--info` |
 | `--chart-3` | cyan `#22D3EE` | the accent conic |
 | `--chart-4` | green `#4ADE80` | `--ok` |
 | `--chart-5` | amber `#FBBF24` | `--warn` |
-| `--chart-6` | gray `#82828F`, always "Other" | `--text-tertiary` |
+| `--chart-6` | gray `#8B8B93`, always "Other" | `--text-tertiary` |
 | `--chart-grid` | `var(--border)` | |
 | `--chart-axis` | `var(--text-tertiary)` | |
 

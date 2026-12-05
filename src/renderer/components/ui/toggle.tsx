@@ -23,7 +23,7 @@ export const Toggle = React.forwardRef<React.ComponentRef<typeof Switch.Root>, T
     >
       <Switch.Thumb
         className={
-          'pointer-events-none block size-3 translate-x-[2px] rounded-full bg-fg shadow-sm ' +
+          'pointer-events-none block size-3 translate-x-[2px] rounded-full bg-fg shadow-sm data-[state=checked]:bg-bg-0 ' +
           'transition-transform duration-base ease-spring data-[state=checked]:translate-x-[14px]'
         }
       />

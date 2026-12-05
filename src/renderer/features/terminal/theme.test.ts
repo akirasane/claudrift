@@ -31,7 +31,7 @@ describe('terminal theme', () => {
       allowTransparency: true
     })
     expect(TERMINAL_FONT_FAMILY.startsWith('"Geist Mono Variable"')).toBe(true)
-    expect(TERMINAL_THEME.selectionBackground).toBe('rgba(139, 92, 246, 0.25)')
+    expect(TERMINAL_THEME.selectionBackground).toBe('rgba(255, 255, 255, 0.18)')
   })
 
   it('search decorations equal the README values', () => {

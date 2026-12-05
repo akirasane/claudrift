@@ -91,7 +91,7 @@
   transition: box-shadow var(--dur-fast) var(--ease-out);
 }
 .ccw-composer:focus-within {
-  box-shadow: 0 0 0 1px var(--accent-from), var(--shadow-glow);
+  box-shadow: 0 0 0 1px var(--border-focus), var(--shadow-md);
 }
 .ccw-composer[data-running='true'] {
   box-shadow: 0 0 0 1px transparent, var(--shadow-md);

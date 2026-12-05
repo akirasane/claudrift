@@ -122,7 +122,7 @@ export function RawLogPage(): React.JSX.Element {
           }}
         />
         <button
-          className="rounded-lg bg-gradient-to-r from-violet-500 to-blue-500 px-4 py-1"
+          className="rounded-lg bg-accent-solid px-4 py-1 text-on-accent"
           onClick={() => void submit()}
         >
           Send
