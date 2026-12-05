@@ -10,7 +10,9 @@ import { modelLabel, useModels } from '@/features/chat/ModelMenu'
 import { assumedContextWindow } from '@shared/models'
 import { effectiveMode, getCachedCtxWindow, useChatStore } from '@/stores/chat-store'
 import { useWorkspaceStore } from '@/stores/workspace-store'
-import { ShieldAlert } from 'lucide-react'
+import { GitBranch, ShieldAlert } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { gitKeys, useGitStatus } from '@/features/git/queries'
 import { isBypass, modeLabel } from '@/features/chat/mode/modes'
 import { CavemanBadge, LimitsCluster } from '@/features/limits/UsageCluster'
 import { SaverToggle } from '@/features/limits/SaverToggle'
@@ -92,9 +94,71 @@ function TurnSegment({ conv }: { conv: ConvState }): React.JSX.Element | null {
   )
 }
 
+/** Live branch (refreshed on focus and when a turn ends), ahead/behind, dirty dot; tooltip adds the stack. Click opens Git. */
+function ProjectSegment({ cwd, busy }: { cwd: string; busy: boolean }): React.JSX.Element | null {
+  const git = useGitStatus(cwd).data
+  const qc = useQueryClient()
+  // A turn ended (Claude may have committed or switched branch): refresh. Focus refetch covers outside changes.
+  React.useEffect(() => {
+    if (!busy) void qc.invalidateQueries({ queryKey: gitKeys.status(cwd) })
+  }, [busy, cwd, qc])
+  const stack = useQuery({ queryKey: ['stack', cwd], queryFn: () => window.claudrift.files.stack({ cwd }), staleTime: 60_000 }).data ?? []
+  if (!git?.ok && stack.length === 0) return null
+  const branch = git?.ok ? (git.detached ? 'detached' : (git.branch ?? '?')) : undefined
+  const tip = (
+    <div className="space-y-0.5" data-testid="status-project-tip">
+      {git?.ok && (
+        <>
+          <div className="font-mono">
+            {branch}
+            {git.upstream ? ` → ${git.upstream}` : ' (no upstream)'}
+          </div>
+          {(git.ahead > 0 || git.behind > 0) && (
+            <div>
+              {git.ahead} ahead · {git.behind} behind
+            </div>
+          )}
+          <div>{git.total > 0 ? `${git.total} changed ${git.total === 1 ? 'file' : 'files'}` : 'Clean working tree'}</div>
+        </>
+      )}
+      {stack.length > 0 && <div>Stack: {stack.join(' · ')}</div>}
+      {git?.ok && <div className="text-fg-muted">Click to open Git</div>}
+    </div>
+  )
+  const label = (
+    <>
+      {git?.ok && <GitBranch size={11} aria-hidden />}
+      <span className="max-w-[160px] truncate">{branch ?? stack[0]}</span>
+      {git?.ok && git.ahead > 0 && <span>↑{git.ahead}</span>}
+      {git?.ok && git.behind > 0 && <span>↓{git.behind}</span>}
+      {git?.ok && git.total > 0 && <span className="size-1.5 rounded-full bg-warn" aria-label="uncommitted changes" />}
+    </>
+  )
+  return (
+    <>
+      {sep}
+      <Tooltip content={tip}>
+        {git?.ok ? (
+          <button
+            type="button"
+            data-testid="status-branch"
+            onClick={() => useWorkspaceStore.getState().setView('git')}
+            className="-mx-1 inline-flex shrink-0 items-center gap-1 rounded-xs px-1 font-mono hover:bg-bg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-from"
+          >
+            {label}
+          </button>
+        ) : (
+          <span data-testid="status-branch" className="inline-flex shrink-0 items-center gap-1 font-mono">
+            {label}
+          </span>
+        )}
+      </Tooltip>
+    </>
+  )
+}
+
 export function StatusBar(): React.JSX.Element {
   const convId = useWorkspaceStore((s) => s.activeConvId)
-  const branch = useWorkspaceStore((s) => s.activeBranch)
   const conv = useChatStore((s) => (convId ? s.convs[convId] : undefined))
   const mode = useChatStore((s) => (convId ? effectiveMode(s, convId) : 'default'))
   const app = useAppInfo().data
@@ -177,12 +241,7 @@ export function StatusBar(): React.JSX.Element {
             {conv.cwd}
           </span>
         )}
-        {branch && (
-          <>
-            {sep}
-            <span className="shrink-0 font-mono">{branch}</span>
-          </>
-        )}
+        {conv?.cwd && <ProjectSegment cwd={conv.cwd} busy={conv.status === 'running'} />}
         {claude && (
           <>
             {sep}

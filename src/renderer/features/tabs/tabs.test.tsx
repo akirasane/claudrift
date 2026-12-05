@@ -73,7 +73,6 @@ beforeEach(() => {
     extraCwds: [],
     activeConvId: undefined,
     activeTitle: undefined,
-    activeBranch: undefined,
     loadingSession: false,
     view: 'chat',
     terminalOpen: false,

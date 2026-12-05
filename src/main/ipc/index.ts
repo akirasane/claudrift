@@ -9,7 +9,7 @@ import { combineDisposers } from './dispose'
 import type { Disposer } from './dispose'
 import type { PluginRegistry } from '../services/plugin-registry'
 import { registerGitIpc } from './git'
-import { registerFilesIpc } from './files'
+import { registerFilesIpc, registerStackIpc } from './files'
 import { registerExportIpc } from './export'
 import { registerHistoryIpc } from './history'
 import { HistoryService } from '../services/history-service'
@@ -73,6 +73,7 @@ export function registerIpc(deps: IpcDeps): Disposer {
     registerUsageIpc(deps.usage),
     registerGitIpc(deps.git),
     deps.files ? registerFilesIpc(deps.files) : () => {},
+    registerStackIpc(),
     deps.autoResume ? registerAutoResumeIpc(deps.autoResume) : () => {},
     deps.update ? registerUpdateIpc(deps.update) : () => {},
     deps.limits ? registerLimitsIpc(deps.limits) : () => {},

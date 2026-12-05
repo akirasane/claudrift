@@ -68,6 +68,7 @@ export const IpcChannels = {
   gitDiff: 'git:diff',
   gitLog: 'git:log',
   filesSearch: 'files:search',
+  filesStack: 'files:stack',
   pluginsList: 'plugins:list',
   pluginsBrowse: 'plugins:browse',
   pluginsMutate: 'plugins:mutate',

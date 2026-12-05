@@ -55,7 +55,7 @@ beforeEach(() => {
   vi.unstubAllGlobals()
   queryClient.clear()
   useChatStore.setState({ convs: {}, localToConv: {}, modes: {} })
-  useWorkspaceStore.setState({ cwd: undefined, extraCwds: [], activeConvId: undefined, activeTitle: undefined, activeBranch: undefined, loadingSession: false })
+  useWorkspaceStore.setState({ cwd: undefined, extraCwds: [], activeConvId: undefined, activeTitle: undefined, loadingSession: false })
   window.localStorage.clear()
   api = makeApi()
   ;(window as unknown as { claudrift: unknown }).claudrift = api

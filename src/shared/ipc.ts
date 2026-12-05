@@ -575,6 +575,8 @@ export interface ClaudriftApi {
   files: {
     /** Project files (relative to cwd, forward slashes) matching a fuzzy query, best first. */
     search(a: FileSearchArgs): Promise<string[]>
+    /** Stack labels (e.g. TypeScript, React) from manifest files at the project root. */
+    stack(a: { cwd: string }): Promise<string[]>
   }
   git: {
     status(a: { cwd: string }): Promise<GitStatus>

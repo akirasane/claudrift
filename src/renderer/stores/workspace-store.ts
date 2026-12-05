@@ -59,7 +59,6 @@ interface WorkspaceState {
   extraCwds: string[]
   activeConvId?: string
   activeTitle?: string
-  activeBranch?: string
   loadingSession: boolean
   /** Activate the most recent tab of this project, else open a draft tab in it. */
   selectProject: (cwd: string) => void
@@ -134,7 +133,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         cwd: conv.cwd,
         activeConvId: convId,
         activeTitle: tab?.title,
-        activeBranch: undefined,
         loadingSession: false,
         ...(opts.chatView ? { view: 'chat' as const } : {}),
         unread,
@@ -195,7 +193,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
       loaded.add(convId)
       addTab(convId, s.cwd, { sessionId: s.sessionId, title: s.title })
       show(convId, { chatView: true })
-      set({ activeBranch: s.gitBranch })
       await loadHistory(convId, s.sessionId, s.cwd, s.fileSize)
     } else {
       addTab(convId, s.cwd, { sessionId: s.sessionId, title: s.title })
@@ -238,7 +235,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
       })
       if (wasActive) {
         if (neighbor) show(neighbor.convId)
-        else set({ activeConvId: undefined, activeTitle: undefined, activeBranch: undefined })
+        else set({ activeConvId: undefined, activeTitle: undefined })
       }
       void useChatStore.getState().closeConv(convId)
     }

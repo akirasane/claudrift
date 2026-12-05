@@ -106,7 +106,8 @@ const api: ClaudriftApi = {
     mutate: (a) => ipcRenderer.invoke(IpcChannels.pluginsMutate, a)
   },
   files: {
-    search: (a) => ipcRenderer.invoke(IpcChannels.filesSearch, a)
+    search: (a) => ipcRenderer.invoke(IpcChannels.filesSearch, a),
+    stack: (a) => ipcRenderer.invoke(IpcChannels.filesStack, a)
   },
   git: {
     status: (a) => ipcRenderer.invoke(IpcChannels.gitStatus, a),
