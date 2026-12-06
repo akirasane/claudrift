@@ -4,7 +4,7 @@ import './chat.css'
 import { TodoPanel } from './activity/TodoPanel'
 import { AgentDock } from './activity/AgentDock'
 import { AgentModal } from './tools/AgentModal'
-import { LiveEditPanel } from './activity/LiveEditPanel'
+import { LiveEditPanel, LiveEditTab } from './activity/LiveEditPanel'
 import { WorkingRow } from './activity/WorkingRow'
 import { RecapCard } from './activity/RecapCard'
 import { ResumeBanner } from './activity/ResumeBanner'
@@ -71,8 +71,10 @@ export function ChatView({ target }: { target: ChatTarget }): React.JSX.Element 
     <div
       data-testid="chat-view"
       data-conv-id={convId}
-      className="ccw-chat relative flex h-full min-h-0 min-w-0 flex-col bg-bg-0"
+      className="ccw-chat relative flex h-full min-h-0 min-w-0 bg-bg-0"
     >
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      {has && <LiveEditTab convId={convId} />}
       {has && <HistoryNotice convId={convId} />}
       {has ? <MessageList convId={convId} cwd={target.cwd} /> : <div className="flex-1" />}
       {has && (
@@ -88,7 +90,6 @@ export function ChatView({ target }: { target: ChatTarget }): React.JSX.Element 
           <AutoResumeBanner convId={convId} />
         </div>
       )}
-      {has && <LiveEditPanel convId={convId} />}
       {has && <WorkingRow convId={convId} />}
       <Composer
         convId={convId}
@@ -99,6 +100,8 @@ export function ChatView({ target }: { target: ChatTarget }): React.JSX.Element 
             ? { disabledReason: 'Remote Control mirror (read-only). Reply from claude.ai/code or the phone app.' }
             : {})}
       />
+      </div>
+      {has && <LiveEditPanel convId={convId} />}
       <PermissionDialog convId={convId} />
       {has && <AgentModal convId={convId} />}
     </div>

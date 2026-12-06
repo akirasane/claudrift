@@ -48,3 +48,23 @@ export function partialEditInput(name: string, json: string): Record<string, str
   if (name === 'Write') return { file_path, content: field(json, 'content') ?? '' }
   return { file_path, old_string: field(json, 'old_string') ?? '', new_string: field(json, 'new_string') ?? '' }
 }
+
+interface PanelState {
+  /** Docked column open, per chat. */
+  open: Record<string, boolean>
+  /** Opened by hand (or an old edit picked): stays until closed, no auto-collapse. */
+  pinned: Record<string, boolean>
+  /** Edit picked from the history; undefined follows the latest. */
+  picked: Record<string, string | undefined>
+  setOpen: (convId: string, open: boolean, pinned?: boolean) => void
+  pick: (convId: string, toolUseId: string | undefined) => void
+}
+
+export const useEditPanelStore = create<PanelState>((set) => ({
+  open: {},
+  pinned: {},
+  picked: {},
+  setOpen: (convId, open, pinned = false) =>
+    set((s) => ({ open: { ...s.open, [convId]: open }, pinned: { ...s.pinned, [convId]: open && pinned }, ...(open && !pinned ? { picked: { ...s.picked, [convId]: undefined } } : {}) })),
+  pick: (convId, toolUseId) => set((s) => ({ picked: { ...s.picked, [convId]: toolUseId }, pinned: { ...s.pinned, [convId]: toolUseId !== undefined } }))
+}))

@@ -11,3 +11,9 @@
 - [x] Renderer: `activity/live-edit.ts` store + lenient partial-JSON reader; bridge feeds it, bypassing chat-store; panel builds a running tool from it
 - [x] Tests: adapter batching, partial JSON reader. Typecheck + renderer/main-services tests pass
 - [ ] Not run against the real SDK or eyeballed; MultiEdit not streamed (appears when complete)
+
+## 2026-12-07 — docked live-edit panel with history
+- [x] Panel is a flex column beside the chat (pushes it, width transition) instead of an overlay; `ChatView` layout split into chat column + panel
+- [x] Auto-opens on a running edit, lingers 5s after it ends, then collapses; hand-opened/picked edits stay pinned until closed
+- [x] History button (list of last 30 edits, click to view diff) + "Edits (n)" tab to reopen; test added
+- [ ] Not committed/pushed; not eyeballed in the running app (width animation reflows the virtualized list)
