@@ -281,6 +281,8 @@ export function reduce(conv: ConvState, e: SessionEvent, now = 0): ConvState {
       const seq = conv.seq + 1
       return { ...conv, seq, items: [...conv.items, { kind: 'user', id: `i${seq}`, text: e.text, ...(e.uuid ? { messageId: e.uuid } : {}) }] }
     }
+    case 'tool_input_delta':
+      return conv
     case 'text_delta':
       return appendDelta(conv, e.msgId, 'text', e.text, now)
     case 'thinking_delta':

@@ -4,10 +4,11 @@ import { create } from 'zustand'
 import { cn } from '@/lib/cn'
 import { useChatStore } from '@/stores/chat-store'
 import { summarizeActivity, type ActivityMode } from '../model/tool-activity'
-import type { ToolItem } from '../model/tool-groups'
+import type { GroupItem } from '../model/tool-groups'
 import type { ToolCallView } from '../model/types'
 import { useToolCardsExpanded } from './tool-card-prefs'
 import { argSummary } from './tool-format'
+import { AssistantMessage } from '../AssistantMessage'
 import { ToolCard } from './ToolCard'
 
 interface ToolGroupState {
@@ -40,14 +41,14 @@ export const ToolGroup = React.memo(function ToolGroup({
 }: {
   convId: string
   groupKey: string
-  items: ToolItem[]
+  items: GroupItem[]
 }): React.JSX.Element {
   const tools = useChatStore((s) => s.convs[convId]?.tools) ?? EMPTY
   const expandedPref = useToolCardsExpanded()
   const key = `${convId}:${groupKey}`
   const open = useToolGroupStore((s) => s.touched[key]) ?? expandedPref
   const summary = React.useMemo(() => {
-    const calls = items.map((it) => tools[it.toolUseId]).filter((t): t is ToolCallView => !!t)
+    const calls = items.flatMap((it) => (it.kind === 'tool' ? [tools[it.toolUseId]] : [])).filter((t): t is ToolCallView => !!t)
     return summarizeActivity(calls)
   }, [items, tools])
 
@@ -55,6 +56,9 @@ export const ToolGroup = React.memo(function ToolGroup({
   const live = summary.running
   const bodyId = `tool-group-body-${groupKey}`
   const step = live ? argSummary(live.name, live.input) : ''
+  const last = items[items.length - 1]
+  const lastPart = last?.kind === 'assistant' ? last.parts[last.parts.length - 1] : undefined
+  const thinking = !live && !summary.waiting && last?.kind === 'assistant' && last.streaming && lastPart?.kind === 'thinking' && lastPart.endedAt === undefined
   return (
     <div
       data-testid="tool-group"
@@ -97,13 +101,21 @@ export const ToolGroup = React.memo(function ToolGroup({
           <span data-testid="tool-group-live" className="min-w-0 flex-1 truncate font-mono text-xs text-fg-3">
             {step || live.name}
           </span>
+        ) : thinking ? (
+          <span data-testid="tool-group-thinking" className="ccw-shimmer min-w-0 flex-1 truncate text-xs">
+            Thinking
+          </span>
         ) : null}
       </button>
       {open && (
         <div id={bodyId} data-testid="tool-group-body" className="ml-[13px] mt-1 space-y-2 border-l border-border pl-3">
-          {items.map((it) => (
-            <ToolCard key={it.id} convId={convId} toolUseId={it.toolUseId} />
-          ))}
+          {items.map((it) =>
+            it.kind === 'tool' ? (
+              <ToolCard key={it.id} convId={convId} toolUseId={it.toolUseId} />
+            ) : (
+              <AssistantMessage key={it.id} item={it} />
+            )
+          )}
         </div>
       )}
     </div>

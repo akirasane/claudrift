@@ -427,6 +427,9 @@ function outOf(r: CallRec): number {
   return r.outExact ?? Math.max(Math.ceil(r.chars / 4), r.thinkingEst, r.startOut)
 }
 
+const LIVE_EDIT_TOOLS = new Set(['Edit', 'Write'])
+const LIVE_EDIT_MS = 160
+
 export interface MapState {
   /** Main-thread message id (subagent streams never touch it). */
   msgId: string
@@ -434,6 +437,8 @@ export interface MapState {
   acc?: TurnUsageAccumulator
   /** Per-turn usage-limit evidence (WP14); consumed and cleared by the turn's `result`. */
   limit?: { rejected: boolean; resetsAt?: number; limitType?: string; apiError: boolean; text: string }
+  /** Edit / Write tool_use blocks being streamed, by content-block index (feeds `tool_input_delta`). */
+  inputBlocks?: Map<number, { id: string; name: string; buf: string; last: number }>
   /** Test seam: the clock used to parse "resets 4:10pm". */
   now?: () => number
 }
@@ -600,6 +605,8 @@ export function mapMessage(m: SDKMessage, state: MapState): SessionEvent[] {
         message?: { id?: string; usage?: unknown }
         delta?: { type?: string; text?: string; thinking?: string; partial_json?: string }
         usage?: unknown
+        index?: number
+        content_block?: { type?: string; id?: string; name?: string }
       }
       // Main thread = no parent. Subagent streams only feed the accumulator, never the transcript (D4).
       const parentKey = m.parent_tool_use_id ?? ''
@@ -608,8 +615,27 @@ export function mapMessage(m: SDKMessage, state: MapState): SessionEvent[] {
         state.acc?.messageStart(parentKey, ev.message.id, ev.message.usage)
       } else if (ev.type === 'message_delta') {
         state.acc?.messageDelta(parentKey, ev.usage)
+      } else if (ev.type === 'content_block_start' && !parentKey && ev.content_block?.type === 'tool_use') {
+        const cb = ev.content_block
+        if (cb.id && cb.name && LIVE_EDIT_TOOLS.has(cb.name) && ev.index !== undefined)
+          (state.inputBlocks ??= new Map()).set(ev.index, { id: cb.id, name: cb.name, buf: '', last: 0 })
+      } else if (ev.type === 'content_block_stop' && ev.index !== undefined) {
+        const b = state.inputBlocks?.get(ev.index)
+        if (b?.buf) out.push({ t: 'tool_input_delta', toolUseId: b.id, toolName: b.name, text: b.buf })
+        state.inputBlocks?.delete(ev.index)
       } else if (ev.type === 'content_block_delta' && ev.delta) {
         const d = ev.delta
+        const ib = d.type === 'input_json_delta' && ev.index !== undefined ? state.inputBlocks?.get(ev.index) : undefined
+        if (ib && d.partial_json) {
+          ib.buf += d.partial_json
+          const t = (state.now ?? Date.now)()
+          // Batch to ~6 events/s so a big Write costs one small IPC message per tick, not one per token.
+          if (t - ib.last >= LIVE_EDIT_MS) {
+            out.push({ t: 'tool_input_delta', toolUseId: ib.id, toolName: ib.name, text: ib.buf })
+            ib.buf = ''
+            ib.last = t
+          }
+        }
         const chars =
           d.type === 'text_delta'
             ? (d.text?.length ?? 0)

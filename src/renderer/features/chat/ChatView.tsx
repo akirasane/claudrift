@@ -4,6 +4,7 @@ import './chat.css'
 import { TodoPanel } from './activity/TodoPanel'
 import { AgentDock } from './activity/AgentDock'
 import { AgentModal } from './tools/AgentModal'
+import { LiveEditPanel } from './activity/LiveEditPanel'
 import { WorkingRow } from './activity/WorkingRow'
 import { RecapCard } from './activity/RecapCard'
 import { ResumeBanner } from './activity/ResumeBanner'
@@ -87,6 +88,7 @@ export function ChatView({ target }: { target: ChatTarget }): React.JSX.Element 
           <AutoResumeBanner convId={convId} />
         </div>
       )}
+      {has && <LiveEditPanel convId={convId} />}
       {has && <WorkingRow convId={convId} />}
       <Composer
         convId={convId}

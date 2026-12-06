@@ -46,6 +46,8 @@ export type SessionEvent =
   | { t: 'user_message'; text: string; uuid?: string }
   | { t: 'text_delta'; msgId: string; text: string }
   | { t: 'thinking_delta'; msgId: string; text: string }
+  /** Streamed chunk of an Edit / Write tool's input JSON (throttled); the renderer's live-edit panel only. */
+  | { t: 'tool_input_delta'; toolUseId: string; toolName: string; text: string }
   | { t: 'assistant_message'; msgId: string; blocks: Block[]; parentToolUseId?: string }
   | { t: 'tool_use'; toolUseId: string; name: string; input: unknown; parentToolUseId?: string }
   | { t: 'tool_result'; toolUseId: string; content: string; isError: boolean }

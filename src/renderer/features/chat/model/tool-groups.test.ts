@@ -16,8 +16,16 @@ describe('groupRows', () => {
     expect(rows.map((r) => r.kind)).toEqual(['item', 'group', 'item', 'group'])
     const g1 = rows[1]!
     const g2 = rows[3]!
-    expect(g1.kind === 'group' && g1.items.map((i) => i.toolUseId)).toEqual(['a', 'b'])
-    expect(g2.kind === 'group' && g2.items.map((i) => i.toolUseId)).toEqual(['c'])
+    expect(g1.kind === 'group' && g1.items.map((i) => (i.kind === 'tool' ? i.toolUseId : i.id))).toEqual(['a', 'b'])
+    expect(g2.kind === 'group' && g2.items.map((i) => (i.kind === 'tool' ? i.toolUseId : i.id))).toEqual(['c'])
+  })
+
+  it('folds thinking-only messages between calls into the group', () => {
+    const think = (id: string): ChatItem => ({ kind: 'assistant', id, msgId: id, parts: [{ kind: 'thinking', text: 't' }], streaming: false })
+    const rows = groupRows([think('t0'), tool('a'), think('t1'), tool('b'), asst('x'), think('t2')], tools, standalone)
+    expect(rows.map((r) => r.kind)).toEqual(['group', 'item', 'item'])
+    const g = rows[0]!
+    expect(g.kind === 'group' && g.items.map((i) => i.id)).toEqual(['t0', 'i-a', 't1', 'i-b'])
   })
 
   it('keys a group by its first call, so the key survives growth', () => {

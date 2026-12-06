@@ -1,11 +1,17 @@
 import type { ChatItem, ToolCallView } from './types'
 
 export type ToolItem = Extract<ChatItem, { kind: 'tool' }>
+export type ThoughtItem = Extract<ChatItem, { kind: 'assistant' }>
+/** A group holds tool calls plus the thinking-only messages between them. */
+export type GroupItem = ToolItem | ThoughtItem
+
+const isThought = (it: ChatItem): it is ThoughtItem =>
+  it.kind === 'assistant' && it.parts.length > 0 && it.parts.every((p) => p.kind === 'thinking')
 
 /** One line of the stream: a chat item, or a run of tool calls folded into one row. */
 export type ChatRow =
   | { kind: 'item'; key: string; item: ChatItem }
-  | { kind: 'group'; key: string; items: ToolItem[] }
+  | { kind: 'group'; key: string; items: GroupItem[] }
 
 /**
  * Folds runs of consecutive tool calls into one row each. A call stays on its own row when `standalone` says so (a
@@ -14,11 +20,16 @@ export type ChatRow =
  */
 export function groupRows(items: readonly ChatItem[], tools: Record<string, ToolCallView>, standalone: (name: string) => boolean): ChatRow[] {
   const rows: ChatRow[] = []
-  let run: ToolItem[] = []
+  let run: GroupItem[] = []
+  // Thinking seen before the run's first tool call: joins the run if a call follows, else stays a plain row.
+  let pending: ThoughtItem[] = []
+  let hasTool = false
   const flush = (): void => {
-    if (run.length === 0) return
-    rows.push({ kind: 'group', key: `group:${run[0]!.id}`, items: run })
+    if (hasTool) rows.push({ kind: 'group', key: `group:${run[0]!.id}`, items: run })
+    for (const p of pending) rows.push({ kind: 'item', key: p.id, item: p })
     run = []
+    pending = []
+    hasTool = false
   }
   for (const item of items) {
     if (item.kind === 'tool') {
@@ -26,7 +37,16 @@ export function groupRows(items: readonly ChatItem[], tools: Record<string, Tool
       if (name !== undefined && standalone(name)) {
         flush()
         rows.push({ kind: 'item', key: item.id, item })
-      } else run.push(item)
+      } else {
+        run.push(...pending, item)
+        pending = []
+        hasTool = true
+      }
+      continue
+    }
+    if (isThought(item)) {
+      if (hasTool) run.push(item)
+      else pending.push(item)
       continue
     }
     flush()

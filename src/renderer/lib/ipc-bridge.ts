@@ -1,3 +1,4 @@
+import { useLiveEditStore } from '@/features/chat/activity/live-edit'
 import { useChatStore } from '@/stores/chat-store'
 import { useWorkspaceStore } from '@/stores/workspace-store'
 
@@ -34,6 +35,11 @@ function startActiveSessionReport(): () => void {
 export function initIpcBridge(): () => void {
   if (!unsubscribe) {
     const off = window.claudrift.session.onEvent(({ localId, event }) => {
+      if (event.t === 'tool_input_delta') {
+        const convId = useChatStore.getState().localToConv[localId]
+        if (convId) useLiveEditStore.getState().append(convId, event.toolUseId, event.toolName, event.text)
+        return
+      }
       useChatStore.getState().applyEvent(localId, event)
     })
     const offReport = startActiveSessionReport()
