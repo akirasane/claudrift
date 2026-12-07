@@ -87,6 +87,7 @@ export function PermissionDialog({ convId }: { convId: string }): React.JSX.Elem
     <Dialog open onOpenChange={(o) => !o && deny()}>
       <DialogContent
         showClose={false}
+        className="ccw-bone border-t-[6px] border-t-accent-from"
         aria-describedby="perm-desc"
         onInteractOutside={(e) => e.preventDefault()}
         onOpenAutoFocus={(e) => {
@@ -95,8 +96,9 @@ export function PermissionDialog({ convId }: { convId: string }): React.JSX.Elem
         }}
       >
         <DialogHeader>
+          <div className="border-b border-border pb-2 text-xs uppercase text-fg-2">Permission</div>
           <div className="flex items-center gap-2">
-            <DialogTitle>{req.title ?? req.toolName}</DialogTitle>
+            <DialogTitle className="ccw-display">{req.title ?? req.toolName}</DialogTitle>
             {queued > 1 && (
               <span
                 data-testid="perm-count"

@@ -98,7 +98,7 @@ export function FirstRunCard({ cwd, onOpenFolder }: FirstRunCardProps): React.JS
       aria-label="Getting started"
       className="m-auto w-full max-w-md rounded-lg border border-border-strong bg-bg-1 p-5"
     >
-      <h2 className="text-lg font-medium text-fg">Get started</h2>
+      <h2 className="ccw-display text-lg font-medium text-fg">Get started</h2>
       <p className="mt-1 text-base text-fg-3">A few things to check before your first session.</p>
       <ul className="mt-3 divide-y divide-border">
         <Row

@@ -29,7 +29,7 @@ function RailButton({
         onClick={() => setView(view)}
         className={cn(
           'flex size-9 shrink-0 items-center justify-center rounded-sm text-fg-3 outline-none transition-colors duration-fast hover:bg-bg-3 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-to disabled:opacity-45',
-          active && 'bg-accent-tint text-fg'
+          active && 'bg-fg text-bg-0 hover:bg-fg hover:text-bg-0'
         )}
       >
         <Icon size={17} aria-hidden />

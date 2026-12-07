@@ -16,7 +16,7 @@ export function Section({
 }): React.JSX.Element {
   return (
     <section id={id} data-testid={`section-${id}`} className="scroll-mt-6 border-t border-border py-8">
-      <h2 className="m-0 text-xl font-semibold tracking-[var(--tracking-tighter)] text-fg">{title}</h2>
+      <h2 className="ccw-display m-0 text-xl font-semibold tracking-[var(--tracking-tighter)] text-fg">{title}</h2>
       {note && <p className="m-0 mt-1 max-w-[70ch] text-base text-fg-2">{note}</p>}
       <div className="mt-5 flex flex-col gap-6">{children}</div>
     </section>

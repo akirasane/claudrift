@@ -381,7 +381,7 @@ export function HooksPage({ cwd }: { cwd?: string }): React.JSX.Element {
   return (
     <section className="flex min-h-0 w-full flex-1 flex-col gap-3 px-6 py-5" data-testid="hooks-page" aria-label="Hooks">
       <header className="flex flex-wrap items-center gap-3">
-        <h2 className="text-xl font-medium tracking-[var(--tracking-tight)] text-fg">Hooks</h2>
+        <h2 className="ccw-display text-xl font-medium tracking-[var(--tracking-tight)] text-fg">Hooks</h2>
         <div role="group" aria-label="Hooks scope" className="flex gap-1.5">
           {VIEWS.map(({ id, label }) => {
             const disabled = id !== 'user' && id !== 'effective' && !cwd

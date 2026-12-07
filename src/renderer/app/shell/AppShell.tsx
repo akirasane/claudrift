@@ -50,7 +50,7 @@ const TerminalPanel = lazy(() =>
 function Notice({ title, body }: { title: string; body: string }): React.JSX.Element {
   return (
     <div className="m-auto max-w-sm px-6 text-center" role="status">
-      <h2 className="text-lg font-medium text-fg">{title}</h2>
+      <h2 className="ccw-display text-lg font-medium text-fg">{title}</h2>
       {body && <p className="mt-1 text-base text-fg-3">{body}</p>}
     </div>
   )

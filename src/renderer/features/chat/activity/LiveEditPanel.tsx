@@ -86,7 +86,7 @@ export function LiveEditPanel({ convId }: { convId: string }): React.JSX.Element
       aria-label="Live edit"
       inert={!open}
       className={cn(
-        'shrink-0 overflow-hidden border-l bg-bg-1 transition-[width,border-color] duration-base ease-out motion-reduce:transition-none',
+        'ccw-bone shrink-0 overflow-hidden border-l transition-[width,border-color] duration-base ease-out motion-reduce:transition-none',
         open ? 'w-[clamp(320px,42%,560px)] border-border-strong' : 'w-0 border-transparent'
       )}
     >
@@ -100,12 +100,6 @@ export function LiveEditPanel({ convId }: { convId: string }): React.JSX.Element
               <span className="min-w-0 flex-1 truncate font-mono text-fg-2" title={shown ? pathOf(shown) : ''}>
                 {shown ? pathOf(shown) : 'No edits yet'}
               </span>
-              {diff && (
-                <>
-                  <span className="text-ok">+{diff.added}</span>
-                  <span className="text-danger">-{diff.removed}</span>
-                </>
-              )}
             </>
           )}
           <button
@@ -128,6 +122,12 @@ export function LiveEditPanel({ convId }: { convId: string }): React.JSX.Element
             <X size={13} aria-hidden />
           </button>
         </header>
+        {!list && diff && (
+          <div className="ccw-counts flex shrink-0 gap-4 border-b border-border px-3 py-2">
+            <span>+{diff.added}</span>
+            <span className="ccw-outline">-{diff.removed}</span>
+          </div>
+        )}
         <div className="min-h-0 flex-1 overflow-y-auto">
           {list ? (
             <ul className="m-0 list-none p-1">

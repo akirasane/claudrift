@@ -39,9 +39,9 @@ export function DesignPage(): React.JSX.Element {
         </nav>
         <main className="min-w-0 flex-1">
           <header className="pb-6 pt-10">
-            <h1 className="m-0 text-2xl font-semibold tracking-[var(--tracking-tighter)]">Design system</h1>
+            <h1 className="ccw-display m-0 text-2xl font-semibold tracking-[var(--tracking-tighter)]">Design system</h1>
             <p className="m-0 mt-2 max-w-[62ch] text-md text-fg-2">
-              Tokens and components for Claudrift, rendered live from the CSS variables and fixtures. Dark, Geist, one accent gradient.
+              Tokens and components for Claudrift, rendered live from the CSS variables and fixtures. Dark, Anton titles over Geist, one signal-orange accent.
             </p>
           </header>
           {ready && (

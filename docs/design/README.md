@@ -68,10 +68,10 @@ All interactive elements: hover lifts 1px (buttons) or raises the bg (rows), pre
 
 ```json
 {
-  "background": "#0E0E10",
-  "foreground": "#D4D4D8",
-  "cursor": "#E4E4E7",
-  "cursorAccent": "#0E0E10",
+  "background": "#101010",
+  "foreground": "#D8D4CC",
+  "cursor": "#FF5B1F",
+  "cursorAccent": "#101010",
   "selectionBackground": "rgba(255, 255, 255, 0.18)",
   "selectionInactiveBackground": "rgba(255, 255, 255, 0.10)",
   "black": "#3F3F46",

@@ -553,7 +553,7 @@ export function PreferencesPage(): React.JSX.Element {
   return (
     <div data-testid="preferences-page" className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-2xl px-6 py-6">
-        <h2 className="text-lg font-medium text-fg">Preferences</h2>
+        <h2 className="ccw-display text-lg font-medium text-fg">Preferences</h2>
         {saveError && (
           <p role="alert" data-testid="prefs-save-error" className="mt-2 text-sm text-danger">
             {saveError}

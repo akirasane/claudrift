@@ -402,7 +402,7 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
               <Paperclip size={14} aria-hidden />
             </Button>
             <div className="min-w-0 flex-1" />
-            <span className="flex items-center gap-1.5 text-xs text-fg-3">
+            <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-fg-3">
               {running ? (
                 <>
                   <Kbd>Esc</Kbd> to interrupt, <Kbd>Enter</Kbd> to queue
@@ -425,8 +425,8 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
                 </Button>
               </>
             ) : (
-              <Button variant="primary" size="icon-md" aria-label="Send" disabled={!canSend} onClick={send}>
-                <ArrowUp size={15} aria-hidden />
+              <Button variant="primary" className="ccw-send" aria-label="Send" disabled={!canSend} onClick={send}>
+                Send <ArrowUp size={15} aria-hidden className="rotate-45" />
               </Button>
             )}
           </div>

@@ -9,6 +9,7 @@ function AssistantMessageImpl({ item }: { item: AssistantItem }): React.JSX.Elem
   const lastIdx = item.parts.length - 1
   return (
     <div data-testid="assistant-message" className="flex flex-col gap-2">
+      <div aria-hidden className="ccw-who text-fg-3" data-who="Claude" />
       {item.parts.map((p, i) => {
         if (p.kind === 'thinking') {
           return (

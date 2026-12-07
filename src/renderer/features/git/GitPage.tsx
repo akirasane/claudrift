@@ -31,7 +31,7 @@ const ERROR_HINT: Partial<Record<GitErrorCode, string>> = {
 function ErrorState({ code, message }: { code: GitErrorCode; message: string }): React.JSX.Element {
   return (
     <div role="alert" data-testid={`git-error-${code}`} className="m-auto max-w-md px-6 text-center">
-      <h2 className="text-lg font-medium text-fg">{ERROR_TITLE[code]}</h2>
+      <h2 className="ccw-display text-lg font-medium text-fg">{ERROR_TITLE[code]}</h2>
       {ERROR_HINT[code] && <p className="mt-1 text-base text-fg-3">{ERROR_HINT[code]}</p>}
       {message && code !== 'not_repo' && (
         <pre className="mt-3 whitespace-pre-wrap rounded-sm border border-border bg-bg-2 p-2 text-left font-mono text-xs text-fg-2">

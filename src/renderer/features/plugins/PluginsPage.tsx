@@ -78,7 +78,7 @@ export function PluginsPage({ cwd }: { cwd?: string }): React.JSX.Element {
     <section className="flex min-h-0 flex-1 flex-col" data-testid="plugins-page" aria-label="Plugins">
       <header className="flex items-center gap-3 border-b border-border px-6 py-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold tracking-[var(--tracking-tight)] text-fg">Plugins</h2>
+          <h2 className="ccw-display text-lg font-semibold tracking-[var(--tracking-tight)] text-fg">Plugins</h2>
           <p className="truncate font-mono text-sm text-fg-3">{cwd ?? 'No project selected (user scope only)'}</p>
         </div>
         <Button variant="ghost" size="icon-md" aria-label="Refresh" onClick={() => void refresh()}>

@@ -234,9 +234,9 @@ function createWindow(): void {
     ...bounds,
     minWidth: 1024,
     minHeight: 640,
-    backgroundColor: '#0A0A0C',
+    backgroundColor: '#0B0B0B',
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#0A0A0C', symbolColor: '#9A9AA8', height: 40 },
+    titleBarOverlay: { color: '#0B0B0B', symbolColor: '#8F8A80', height: 40 },
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

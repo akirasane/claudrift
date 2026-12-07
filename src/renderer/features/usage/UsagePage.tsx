@@ -44,7 +44,7 @@ export function UsagePage({ cwd }: { cwd?: string | undefined }): React.JSX.Elem
   return (
     <div data-testid="usage-page" data-cwd={cwd} className="mx-auto flex h-full w-full max-w-5xl flex-col gap-4 overflow-y-auto px-6 py-5">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="text-lg font-medium text-fg">Usage</h2>
+        <h2 className="ccw-display text-lg font-medium text-fg">Usage</h2>
         <div role="radiogroup" aria-label="Date range" className="flex gap-1">
           {RANGES.map((d) => (
             <Radio key={d} checked={days === d} onClick={() => setDays(d)}>

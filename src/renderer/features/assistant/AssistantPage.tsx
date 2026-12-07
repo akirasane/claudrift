@@ -56,7 +56,7 @@ export function AssistantPage(): React.JSX.Element {
       <header className="flex shrink-0 items-center gap-3 border-b border-border px-5 py-3">
         <LifeBuoy size={16} className="text-accent-from" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h1 className="m-0 text-md font-semibold text-fg">Claudrift assistant</h1>
+          <h1 className="ccw-display m-0 text-md font-semibold text-fg">Claudrift assistant</h1>
           <p className="m-0 truncate text-sm text-fg-muted">
             Ask it to set up schedules, plugins, MCP servers, skills, memory or app settings. It works outside any project and asks before each change.
           </p>

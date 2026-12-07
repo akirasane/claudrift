@@ -138,7 +138,7 @@ export function SessionList({ disabled }: { disabled?: boolean }): React.JSX.Ele
           )}
         </div>
       )}
-      <div className="flex-1 overflow-y-auto px-2 pb-2">
+      <div className="ccw-index flex-1 overflow-y-auto px-2 pb-2">
         {cwd && isLoading && <p className="px-2 py-1 text-sm text-fg-3">Loading sessions...</p>}
         {error != null && <p className="px-2 py-1 text-sm text-danger">Could not load sessions</p>}
         {sessions && sessions.length === 0 && (
@@ -196,7 +196,7 @@ export function SessionList({ disabled }: { disabled?: boolean }): React.JSX.Ele
                     key={s.sessionId}
                     data-testid="session-row"
                     className={cn(
-                      'group/row relative',
+                      'ccw-num group/row relative flex items-center gap-2 border-b border-border pl-2',
                       leaving.has(s.sessionId) ? 'ccw-slide-out' : i < stagger.maxItems ? 'ccw-fade-in' : undefined
                     )}
                     style={i < stagger.maxItems && !leaving.has(s.sessionId) ? { animationDelay: `${i * stagger.step}ms` } : undefined}
@@ -225,7 +225,7 @@ export function SessionList({ disabled }: { disabled?: boolean }): React.JSX.Ele
                           if (e.key === 'Delete' && !reason) setDeleting(s)
                         }}
                         className={cn(
-                          'flex w-full flex-col rounded-sm px-2 py-1.5 pr-14 text-left transition-colors duration-fast hover:bg-bg-3 focus-visible:bg-bg-3 disabled:opacity-45',
+                          'flex min-w-0 flex-1 flex-col rounded-sm px-2 py-1.5 pr-14 text-left transition-colors duration-fast hover:bg-bg-3 focus-visible:bg-bg-3 disabled:opacity-45',
                           active && 'bg-accent-tint'
                         )}
                       >

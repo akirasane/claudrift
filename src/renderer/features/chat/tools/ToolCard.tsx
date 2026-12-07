@@ -174,7 +174,7 @@ export function ToolCard({ convId, toolUseId }: { convId: string; toolUseId: str
       data-tool-use-id={toolUseId}
       data-status={tool.status}
       className={cn(
-        'ccw-toast-in overflow-hidden rounded-md border bg-bg-1',
+        'ccw-toast-in overflow-hidden border-y',
         tool.status === 'error' ? 'border-danger-border' : 'border-border',
         tool.status === 'needs_approval' && 'border-warn-border'
       )}
@@ -192,7 +192,7 @@ export function ToolCard({ convId, toolUseId }: { convId: string; toolUseId: str
           className={cn('shrink-0 text-fg-3 transition-transform duration-fast', open && 'rotate-90')}
         />
         <ToolIcon name={tool.name} />
-        <span className="shrink-0 text-base font-medium text-fg">{tool.name}</span>
+        <span className="shrink-0 font-mono text-sm uppercase text-fg">{tool.name}</span>
         <span className="min-w-0 flex-1 truncate font-mono text-sm text-fg-3">{argSummary(tool.name, tool.input)}</span>
         <Meta tool={tool} now={now} />
         <StatusPill state={PILL[tool.status]} label={tool.status === 'needs_approval' ? 'Needs approval' : undefined} />

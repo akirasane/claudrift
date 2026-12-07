@@ -467,7 +467,7 @@ export function SchedulePage({ cwd }: { cwd?: string | undefined }): React.JSX.E
     <div data-testid="schedule-page" className="mx-auto flex h-full w-full max-w-3xl flex-col gap-4 overflow-y-auto px-6 py-5">
       <header className="flex items-center gap-3">
         <CalendarClock size={18} className="text-accent-text" aria-hidden />
-        <h2 className="text-lg font-medium text-fg">Scheduled tasks</h2>
+        <h2 className="ccw-display text-lg font-medium text-fg">Scheduled tasks</h2>
         <Button className="ml-auto" data-testid="schedule-new" onClick={() => setDraft(toDraft(cwd ?? ''))}>
           <Plus size={14} aria-hidden /> New task
         </Button>

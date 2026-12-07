@@ -59,6 +59,93 @@ body::after {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+/* Kinetic type: condensed display titles, mono caps labels, square corners.
+   Unlayered on purpose so these beat the Tailwind utilities on the same element. */
+.ccw-display {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-regular);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.ccw-display::after {
+  content: '.';
+  color: var(--accent-from);
+}
+.uppercase {
+  font-family: var(--font-mono);
+  letter-spacing: 0.1em;
+}
+.rounded {
+  border-radius: 0;
+}
+.ccw-hero {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(44px, 9vh, 88px);
+  font-weight: var(--weight-regular);
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+.ccw-hero > span { display: block; overflow: hidden; }
+.ccw-hero > span > span { display: inline-block; animation: ccw-rise 800ms var(--ease-out) both; }
+.ccw-hero > span:nth-child(2) > span { padding-left: 0.6em; animation-delay: 90ms; }
+.ccw-hero > span:nth-child(3) > span { animation-delay: 180ms; }
+.ccw-hero b { font-weight: inherit; color: var(--accent-from); }
+.ccw-outline { color: transparent; -webkit-text-stroke: 1.5px var(--text-primary); }
+.ccw-outline b { -webkit-text-stroke: 0; }
+@keyframes ccw-rise {
+  from { transform: translateY(115%) rotate(6deg); }
+  to { transform: none; }
+}
+
+/* Layout pieces from the kinetic canvas. */
+.ccw-display { font-size: 40px; }
+.ccw-index { counter-reset: ccw-n; }
+.ccw-num { counter-increment: ccw-n; }
+.ccw-num::before {
+  content: counter(ccw-n, decimal-leading-zero) / '';
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  color: var(--text-tertiary);
+}
+.ccw-num-lg { position: relative; padding-left: 64px; }
+.ccw-num-lg::before { position: absolute; left: 8px; top: 10px; font-size: var(--text-2xl); }
+.ccw-name { font-family: var(--font-display); font-size: var(--text-xl); text-transform: uppercase; }
+.ccw-who::before {
+  content: attr(data-who);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.ccw-row:hover { background: var(--text-primary); }
+.ccw-row:hover * { color: var(--bg-0); }
+.ccw-send,
+.ccw-counts {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+}
+.ccw-send { font-size: var(--text-lg); font-weight: var(--weight-regular); }
+.ccw-counts { font-size: 40px; line-height: 1.1; }
+/* Inverted "bone" surface: re-points the tokens, so everything inside follows. */
+.ccw-bone {
+  --bg-0: #ede9e1; --bg-1: #ede9e1; --bg-2: #e3ded4; --bg-3: #d6d0c4;
+  --bg-glass: #ede9e1;
+  --border: rgba(11, 11, 11, 0.25); --border-strong: rgba(11, 11, 11, 0.6); --border-glass: #0b0b0b;
+  --text-primary: #0b0b0b; --text-secondary: #3d3a35; --text-tertiary: #55514a; --text-muted: #55514a;
+  --accent-text: #9a3000;
+  --ok: #1c6b32; --warn: #7a5200; --danger: #a31f1f;
+  --diff-add-bg: rgba(28, 107, 50, 0.16); --diff-add-gutter: rgba(28, 107, 50, 0.28);
+  --diff-del-bg: rgba(163, 31, 31, 0.14); --diff-del-gutter: rgba(163, 31, 31, 0.26);
+  --diff-flash: rgba(11, 11, 11, 0.14);
+  background: var(--bg-0);
+  color: var(--text-primary);
+}
+.ccw-bone .ccw-outline { -webkit-text-stroke-color: var(--text-primary); }
+
 /* Keyframes (transform / opacity / filter only) */
 @keyframes ccw-spin {
   to {
@@ -141,6 +228,7 @@ body::after {
 /* The spinner carries state, so it stays but slows down; decorative loops stop. */
 @media (prefers-reduced-motion: reduce) {
   .ccw-spin { animation-duration: 1.6s; }
+  .ccw-hero > span > span { animation: none; }
   .ccw-shake { animation: none; }
   .ccw-shimmer-text { animation: none; color: var(--text-secondary); background: none; }
   .ccw-squeeze { animation: none; }

@@ -59,7 +59,7 @@ export function SettingsPage({ cwd }: { cwd?: string }): React.JSX.Element {
   return (
     <section className="flex min-h-0 w-full flex-1 flex-col gap-3 px-6 py-5" data-testid="settings-page" aria-label="Settings">
       <header className="flex flex-wrap items-center gap-3">
-        <h2 className="text-xl font-medium tracking-[var(--tracking-tight)] text-fg">Settings</h2>
+        <h2 className="ccw-display text-xl font-medium tracking-[var(--tracking-tight)] text-fg">Settings</h2>
         <div role="group" aria-label="Settings scope" className="flex gap-1.5">
           {SCOPES.map(({ id, label }) => {
             const disabled = id !== 'user' && !cwd

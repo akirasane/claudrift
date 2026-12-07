@@ -143,7 +143,9 @@ export function McpPage({ cwd }: { cwd?: string }): React.JSX.Element {
     <section className="flex min-h-0 flex-1 flex-col" data-testid="mcp-page" aria-label="MCP servers">
       <header className="flex items-center gap-3 border-b border-border px-6 py-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold tracking-[var(--tracking-tight)] text-fg">MCP servers</h2>
+          <h2 className="ccw-display text-lg font-semibold tracking-[var(--tracking-tight)] text-fg">
+            MCP <span className="ccw-outline">servers</span>
+          </h2>
           <p className="truncate font-mono text-sm text-fg-3">{cwd ?? 'No project selected (user scope only)'}</p>
         </div>
         <Button variant="ghost" size="icon-md" aria-label="Refresh" onClick={() => void refresh()}>
@@ -154,7 +156,7 @@ export function McpPage({ cwd }: { cwd?: string }): React.JSX.Element {
         </Button>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+      <div className="ccw-index min-h-0 flex-1 overflow-y-auto px-6 py-4">
         <div className="mb-5" role="group" aria-label="Browser testing presets">
           <h3 className="mb-1.5 text-sm font-medium uppercase tracking-wide text-fg-3">Browser testing</h3>
           <ul className="flex flex-col gap-1.5">
@@ -275,7 +277,7 @@ function ScopeGroup(props: { scope: McpScope; count: number; children: React.Rea
       {props.count === 0 ? (
         <p className="text-sm text-fg-muted">No servers in this scope.</p>
       ) : (
-        <ul className="flex flex-col gap-1.5">{props.children}</ul>
+        <ul className="flex flex-col border-t border-border">{props.children}</ul>
       )}
     </div>
   )
@@ -296,12 +298,12 @@ function ServerRow(props: {
   const [open, setOpen] = useState(false)
   return (
     <li
-      className={`rounded-md border border-border bg-bg-1 px-3 py-2 ${shadowed ? 'opacity-70' : ''}`}
+      className={`ccw-num ccw-num-lg border-b border-border px-3 py-3 ${shadowed ? 'opacity-70' : ''}`}
       data-testid="mcp-row"
       data-name={s.name}
     >
       <div className="flex items-center gap-2">
-        <span className="font-mono text-base font-medium text-fg">{s.name}</span>
+        <span className="ccw-name text-fg">{s.name}</span>
         <Chip>{s.transport}</Chip>
         {s.scope === 'project' && s.approval && (() => {
           const chip = (

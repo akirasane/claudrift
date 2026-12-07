@@ -51,10 +51,11 @@
   --color-diff-add: var(--diff-add-bg);
   --color-diff-del: var(--diff-del-bg);
 
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
 
   --text-2xs: 10px;
   --text-xs: 11px;
@@ -67,6 +68,7 @@
 
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);

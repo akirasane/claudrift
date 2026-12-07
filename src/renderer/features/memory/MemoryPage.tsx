@@ -316,7 +316,7 @@ export function MemoryPage({ cwd }: { cwd?: string }): React.JSX.Element {
       aria-label="Memory"
     >
       <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-medium text-fg">Memory (CLAUDE.md)</h2>
+        <h2 className="ccw-display text-lg font-medium text-fg">Memory (CLAUDE.md)</h2>
         <p className="truncate text-base text-fg-3">{cwd ?? 'No project selected'}</p>
       </header>
 
