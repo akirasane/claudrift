@@ -17,3 +17,22 @@
 - [x] Auto-opens on a running edit, lingers 5s after it ends, then collapses; hand-opened/picked edits stay pinned until closed
 - [x] History button (list of last 30 edits, click to view diff) + "Edits (n)" tab to reopen; test added
 - [ ] Not committed/pushed; not eyeballed in the running app (width animation reflows the virtualized list)
+
+## 2026-12-07 — one-click admin installer + kinetic welcome screen
+- [x] `electron-builder.yml`: oneClick, perMachine (installer elevates; app stays asInvoker)
+- [x] `features/onboarding/Welcome.tsx` shown once, mounted in `App`; test
+- [x] README and smoke scripts updated
+- [x] Typecheck clean, 799 renderer tests pass, installer builds (`dist/Claudrift-Setup-0.39.0.exe`, `isAdminRightsRequired: true`)
+- [x] Welcome screen checked in the unpackaged app (screenshot, button closes it)
+- [ ] Open: installer not run (test on a spare PC or VM, including upgrade from a per-user install); not committed
+
+## 2026-12-07 — composer toolbar overflows when the edit panel narrows the chat
+- [x] `Composer.tsx` bottom row wraps; key hint + Send/Stop stay together on the right
+- [x] Typecheck, chat tests; nothing sticks out at 760/650/450px box width (idle state, CDP)
+- [x] Installer in `dist/` rebuilt with this fix
+
+## 2026-12-07 — test the installer, then commit, push, release
+- [x] Sandbox test prepared: `D:\claude-tmp\installer-test\test-installer.wsb` (upgrade, uninstall, fresh install; results in `results\results.txt`)
+- [x] Commit and push (4 main-process tests fail locally in untouched files)
+- [ ] User: enable Windows Sandbox (admin + reboot), run the test
+- [ ] Release after the test passes

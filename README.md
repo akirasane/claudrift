@@ -21,7 +21,7 @@ Claudrift is a desktop GUI for Claude Code, built on the Claude Agent SDK (Elect
 
 ## Install
 
-Download the latest `Claudrift-Setup-<version>.exe` from the GitHub Releases page of akirasane/claudrift and run it. The installer is unsigned, so Windows SmartScreen warns on first run. It is per-user (no admin) and bundles the `claude` CLI from the Agent SDK; a `claude` already installed on your PC is used when present.
+Download the latest `Claudrift-Setup-<version>.exe` from the GitHub Releases page of akirasane/claudrift and run it. The installer is unsigned, so Windows SmartScreen warns on first run. It is a one-click install for all users: it asks for admin rights, installs to Program Files and replaces an older per-user install. The app itself runs as the normal user. It bundles the `claude` CLI from the Agent SDK; a `claude` already installed on your PC is used when present.
 
 ## Develop
 
@@ -84,7 +84,7 @@ npm run spike                           # headless live SDK check, spends API bu
 
 ## Packaging (P4)
 
-- `npm run dist:dir` builds the unpacked app to `dist\win-unpacked\Claudrift.exe`; `npm run dist:win` also builds the NSIS installer `dist\Claudrift Setup <version>.exe` (per-user, no admin, user data survives an uninstall). Both pass `--publish never`; `dist\` is git-ignored. Config: `electron-builder.yml`.
+- `npm run dist:dir` builds the unpacked app to `dist\win-unpacked\Claudrift.exe`; `npm run dist:win` also builds the NSIS installer `dist\Claudrift-Setup-<version>.exe` (one-click, per-machine, needs admin; user data survives an uninstall). Both pass `--publish never`; `dist\` is git-ignored. Config: `electron-builder.yml`.
 - The installer is unsigned (SmartScreen will warn); see Updates for in-app updating. Never run the installer on a dev machine you care about; test the unpacked build instead.
 - `node-pty` and the SDK's `claude.exe` are `asarUnpack`ed; `paths.ts` maps `app.asar` to `app.asar.unpacked` so the bundled CLI always spawns from disk. `npm run icon` regenerates `build\icon.png` (runs under Electron).
 - `npx tsx scripts/check-main-deps.ts` (after `npm run build`) asserts the main bundle only requires declared dependencies or Node builtins.
@@ -97,7 +97,7 @@ npm run spike                           # headless live SDK check, spends API bu
 
 ## Updates
 
-- Installed builds check GitHub releases for a newer version about 10 s after start and every 6 h (Preferences, Updates: "Check for updates automatically", on by default; "Check for updates" always works). A new version downloads in the background; a banner under the title bar then offers "Restart to update" (running sessions still trigger the usual quit confirmation), and it installs on quit otherwise. Dev and unpacked builds never update.
+- Installed builds check GitHub releases for a newer version about 10 s after start and every 6 h (Preferences, Updates: "Check for updates automatically", on by default; "Check for updates" always works). A new version downloads in the background; a banner under the title bar then offers "Restart to update" (running sessions still trigger the usual quit confirmation), and it installs on quit otherwise. Because the app lives in Program Files, installing an update shows a Windows admin (UAC) prompt. Dev and unpacked builds never update.
 - Updating works only when the GitHub repo and its releases are **publicly readable**. The repo is currently private, so checks report an error in Preferences until it is made public; this never blocks the app.
 - The installer is **unsigned**, so Windows SmartScreen may warn on the first install; the updater does not verify a publisher signature.
 

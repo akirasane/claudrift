@@ -38,6 +38,7 @@ async function main(): Promise<void> {
     const cdp = await Cdp.connect(port)
     await waitFor(cdp, `document.getElementById('root')?.children.length > 0`, 20_000, 'root rendered')
     await cdp.eval(`localStorage.setItem('claudrift.lastCwd', ${JSON.stringify(cwd)})`)
+    await cdp.eval(`localStorage.setItem('claudrift.welcome.seen', '1')`)
     await cdp.send('Page.reload')
     await sleep(1500)
     await waitFor(cdp, `document.querySelector('[data-testid=app-shell]')`, 20_000, 'app shell')

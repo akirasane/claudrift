@@ -375,7 +375,7 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
             }}
             className="block max-h-[220px] w-full resize-none bg-transparent px-3.5 pb-1 pt-3 text-md leading-[1.55] text-fg outline-none placeholder:text-fg-muted disabled:cursor-not-allowed disabled:opacity-[0.42]"
           />
-          <div className="flex items-center gap-2 px-2.5 pb-2.5 pt-1">
+          <div className="flex flex-wrap items-center gap-2 px-2.5 pb-2.5 pt-1">
             <ModeMenu convId={convId} disabled={disabled} />
             <ModelMenu convId={convId} disabled={disabled} />
             <SaverChip convId={convId} {...(disabled ? { disabled } : {})} />
@@ -401,34 +401,35 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
             >
               <Paperclip size={14} aria-hidden />
             </Button>
-            <div className="min-w-0 flex-1" />
-            <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-fg-3">
+            <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+              <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-fg-3">
+                {running ? (
+                  <>
+                    <Kbd>Esc</Kbd> to interrupt, <Kbd>Enter</Kbd> to queue
+                  </>
+                ) : (
+                  <>
+                    <Kbd>Enter</Kbd> send · <Kbd>Shift Enter</Kbd> new line
+                  </>
+                )}
+              </span>
               {running ? (
                 <>
-                  <Kbd>Esc</Kbd> to interrupt, <Kbd>Enter</Kbd> to queue
+                  {canSend && (
+                    <Button variant="secondary" size="icon-md" aria-label="Queue message" onClick={send}>
+                      <ListPlus size={15} aria-hidden />
+                    </Button>
+                  )}
+                  <Button variant="danger" size="icon-md" aria-label="Stop" onClick={stop}>
+                    <Square size={12} fill="currentColor" aria-hidden />
+                  </Button>
                 </>
               ) : (
-                <>
-                  <Kbd>Enter</Kbd> send · <Kbd>Shift Enter</Kbd> new line
-                </>
-              )}
-            </span>
-            {running ? (
-              <>
-                {canSend && (
-                  <Button variant="secondary" size="icon-md" aria-label="Queue message" onClick={send}>
-                    <ListPlus size={15} aria-hidden />
-                  </Button>
-                )}
-                <Button variant="danger" size="icon-md" aria-label="Stop" onClick={stop}>
-                  <Square size={12} fill="currentColor" aria-hidden />
+                <Button variant="primary" className="ccw-send" aria-label="Send" disabled={!canSend} onClick={send}>
+                  Send <ArrowUp size={15} aria-hidden className="rotate-45" />
                 </Button>
-              </>
-            ) : (
-              <Button variant="primary" className="ccw-send" aria-label="Send" disabled={!canSend} onClick={send}>
-                Send <ArrowUp size={15} aria-hidden className="rotate-45" />
-              </Button>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>

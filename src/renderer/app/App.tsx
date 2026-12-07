@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { RawLogPage } from '../features/debug/RawLogPage'
+import { Welcome } from '../features/onboarding/Welcome'
 import { AppShell } from './shell/AppShell'
 import { DesignPage } from './design/DesignPage'
 
@@ -21,5 +22,10 @@ export function App(): React.JSX.Element {
   }, [])
   if (route === 'design') return <DesignPage />
   if (route === 'debug') return <RawLogPage />
-  return <AppShell />
+  return (
+    <>
+      <AppShell />
+      <Welcome />
+    </>
+  )
 }

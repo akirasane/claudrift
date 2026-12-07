@@ -36,9 +36,10 @@ win:
   requestedExecutionLevel: asInvoker
 nsis:
   artifactName: ${productName}-Setup-${version}.${ext}
-  oneClick: false
-  perMachine: false
-  allowToChangeInstallationDirectory: true
+  # No wizard pages; the app greets the user itself (features/onboarding/Welcome.tsx).
+  oneClick: true
+  # Installer asks for admin (UAC) and installs to Program Files. The app itself still runs asInvoker.
+  perMachine: true
   createDesktopShortcut: true
   deleteAppDataOnUninstall: false
 publish:

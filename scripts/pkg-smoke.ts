@@ -85,6 +85,7 @@ async function main(): Promise<void> {
       source: `window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));`
     })
     await cdp.eval(`localStorage.setItem('claudrift.lastCwd', ${JSON.stringify(cwd)})`)
+    await cdp.eval(`localStorage.setItem('claudrift.welcome.seen', '1')`)
     await cdp.send('Page.reload')
     await sleep(1500)
     await waitFor(cdp, `document.querySelector('[data-testid=app-shell]')`, 30_000, 'app shell')
