@@ -87,7 +87,7 @@ export function PermissionDialog({ convId }: { convId: string }): React.JSX.Elem
     <Dialog open onOpenChange={(o) => !o && deny()}>
       <DialogContent
         showClose={false}
-        className="ccw-bone border-t-[6px] border-t-accent-from"
+        className="ccw-bone flex max-h-[85vh] flex-col border-t-[6px] border-t-accent-from"
         aria-describedby="perm-desc"
         onInteractOutside={(e) => e.preventDefault()}
         onOpenAutoFocus={(e) => {
@@ -95,36 +95,39 @@ export function PermissionDialog({ convId }: { convId: string }): React.JSX.Elem
           allowRef.current?.focus()
         }}
       >
-        <DialogHeader>
-          <div className="border-b border-border pb-2 text-xs uppercase text-fg-2">Permission</div>
-          <div className="flex items-center gap-2">
-            <DialogTitle className="ccw-display">{req.title ?? req.toolName}</DialogTitle>
-            {queued > 1 && (
-              <span
-                data-testid="perm-count"
-                className="rounded-full border border-warn-border bg-warn-bg px-1.5 text-xs text-warn tabular-nums"
-              >
-                +{queued - 1} more
-              </span>
-            )}
-          </div>
-          <DialogDescription id="perm-desc">Claude wants to use {req.toolName}.</DialogDescription>
-        </DialogHeader>
-        <InputPreview req={req} />
-        {labels.length > 0 && (
-          <div className="mt-3" data-testid="perm-rules">
-            <div className="mb-1 text-2xs uppercase tracking-wider text-fg-muted">
-              {labels.length === 1 ? 'Always allow rule' : `Always allow rules (${labels.length})`}
+        {/* Everything above the buttons scrolls, so a long request never pushes them off screen. */}
+        <div className="min-h-0 overflow-y-auto">
+          <DialogHeader>
+            <div className="border-b border-border pb-2 text-xs uppercase text-fg-2">Permission</div>
+            <div className="flex items-center gap-2">
+              <DialogTitle className="ccw-display">{req.title ?? req.toolName}</DialogTitle>
+              {queued > 1 && (
+                <span
+                  data-testid="perm-count"
+                  className="rounded-full border border-warn-border bg-warn-bg px-1.5 text-xs text-warn tabular-nums"
+                >
+                  +{queued - 1} more
+                </span>
+              )}
             </div>
-            <ul className="flex flex-wrap gap-1.5">
-              {labels.map((l) => (
-                <li key={l} className="rounded-sm border border-border bg-bg-1 px-1.5 py-0.5 font-mono text-sm text-fg-2">
-                  {l}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+            <DialogDescription id="perm-desc">Claude wants to use {req.toolName}.</DialogDescription>
+          </DialogHeader>
+          <InputPreview req={req} />
+          {labels.length > 0 && (
+            <div className="mt-3" data-testid="perm-rules">
+              <div className="mb-1 text-2xs uppercase tracking-wider text-fg-muted">
+                {labels.length === 1 ? 'Always allow rule' : `Always allow rules (${labels.length})`}
+              </div>
+              <ul className="flex flex-wrap gap-1.5">
+                {labels.map((l) => (
+                  <li key={l} className="rounded-sm border border-border bg-bg-1 px-1.5 py-0.5 font-mono text-sm break-all text-fg-2">
+                    {l}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
         <DialogFooter>
           <Button variant="ghost" onClick={deny}>
             Deny <Kbd>Esc</Kbd>
