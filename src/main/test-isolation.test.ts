@@ -44,8 +44,11 @@ describe('test isolation guard (tests/setup-node.ts)', () => {
       ['Documents', 'x'],
       ['..foo']
     ].map((parts) => join(realHome!, ...parts))
-    real.push(join(sandbox, '..', 'other'), `${sandbox}-sibling`)
     for (const p of real) expect(isReal(p), p).toBe(true)
+    // A made-up sandbox inside the home: CI's temp dir is an 8.3 path that is not textually under it.
+    const inside = join(realHome!, 'tmp', 'box')
+    for (const p of [join(inside, '..', 'other'), `${inside}-sibling`]) expect(isRealHomePath(p, inside), p).toBe(true)
+    expect(isRealHomePath(join(inside, 'x'), inside)).toBe(false)
     expect(isRealHomePath(join(realHome!, '.claude'), realHome!)).toBe(true)
   })
 })
