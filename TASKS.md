@@ -47,3 +47,10 @@
 - [ ] User: enable Windows Sandbox, run both .wsb files, check `results\`
 - [x] Final gates: typecheck, 1618 tests, build, check-main-deps, smoke
 - Not in scope without a go-ahead: commit, push, `1.0.0-rc.1` release
+
+## 2026-12-08 — commit, push, release 1.0.0-rc.1
+- [x] Committed and pushed; CI green after fixing a CI-only test assumption
+- [x] Push to main auto-releases (`release.yml`): the 0.40.1 run was cancelled after its bump, so tag `v0.40.1` exists with no release
+- [ ] Release `v1.0.0-rc.1` (pre-release) via tag push
+- [ ] User: run installer test on the rc; ask Anthropic about the name and subscription use
+- [ ] Release 1.0.0
