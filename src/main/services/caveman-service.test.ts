@@ -138,16 +138,33 @@ describe('CavemanService (temp dir fixtures)', () => {
   })
 
   it('polls on an interval until disposed', async () => {
-    // Real timers: the service does real file I/O, which fake timers cannot advance.
+    // Only the interval is faked: each poll's real file read is awaited, so none overlaps a write or dispose().
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    try {
+      put(CAVEMAN_ACTIVE_FILE, 'lite')
+      const s = new CavemanService({ configDir: dir, broadcast: (x) => sent.push(x), pollMs: 30 })
+      const refresh = vi.spyOn(s, 'refresh') // calls through
+      s.start()
+      await refresh.mock.results[0]!.value
+      put(CAVEMAN_ACTIVE_FILE, 'full')
+      vi.advanceTimersByTime(30)
+      expect(refresh).toHaveBeenCalledTimes(2)
+      await refresh.mock.results[1]!.value
+      expect(sent.map((x) => x.mode)).toEqual(['lite', 'full'])
+      s.dispose()
+      vi.advanceTimersByTime(150)
+      expect(refresh).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not broadcast from a read that finishes after dispose()', async () => {
     put(CAVEMAN_ACTIVE_FILE, 'lite')
-    const s = new CavemanService({ configDir: dir, broadcast: (x) => sent.push(x), pollMs: 30 })
-    s.start()
-    await vi.waitFor(() => expect(sent.map((x) => x.mode)).toEqual(['lite']), { timeout: 5000 })
-    put(CAVEMAN_ACTIVE_FILE, 'full')
-    await vi.waitFor(() => expect(sent.map((x) => x.mode)).toEqual(['lite', 'full']), { timeout: 5000 })
+    const s = new CavemanService({ configDir: dir, broadcast: (x) => sent.push(x) })
+    const reading = s.refresh()
     s.dispose()
-    put(CAVEMAN_ACTIVE_FILE, 'ultra')
-    await new Promise((r) => setTimeout(r, 150))
-    expect(sent).toHaveLength(2)
+    await reading
+    expect(sent).toEqual([])
   })
 })

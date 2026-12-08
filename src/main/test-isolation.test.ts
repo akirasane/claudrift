@@ -1,38 +1,51 @@
 import { homedir } from 'node:os'
-import { join, relative, isAbsolute } from 'node:path'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { isRealHomePath } from '../../tests/real-home'
 import { claudeConfigDir, claudeGlobalConfigPath } from './paths'
-
-function isUnder(child: string, parent: string): boolean {
-  const rel = relative(parent.toLowerCase(), child.toLowerCase())
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
-}
 
 describe('test isolation guard (tests/setup-node.ts)', () => {
   const realHome = process.env['CLAUDRIFT_TEST_REAL_HOME']
+  const sandbox = process.env['CLAUDRIFT_TEST_HOME']!
+  const isReal = (p: string): boolean => isRealHomePath(p, sandbox)
 
   it('recorded the real home before redirecting', () => {
     expect(realHome).toBeTruthy()
   })
 
   it('home env vars point at the temp sandbox, not the real home', () => {
-    const sandbox = process.env['CLAUDRIFT_TEST_HOME']!
     expect(sandbox).not.toBe(realHome)
+    expect(sandbox).toContain('claudrift-test-home-') // the exemption must be the throwaway dir, nothing wider
     expect(process.env['USERPROFILE']).toBe(sandbox)
     expect(process.env['HOME']).toBe(sandbox)
     expect(homedir()).toBe(sandbox)
-    expect(isUnder(sandbox, realHome!)).toBe(false)
+    expect(isReal(sandbox)).toBe(false) // only catches a sandbox inside the real ~/.claude
   })
 
   it('claudeConfigDir() and the global config path are not under the real home', () => {
-    expect(isUnder(claudeConfigDir(), realHome!)).toBe(false)
-    expect(isUnder(claudeGlobalConfigPath(), realHome!)).toBe(false)
+    expect(isReal(claudeConfigDir())).toBe(false)
+    expect(isReal(claudeGlobalConfigPath())).toBe(false)
     expect(claudeConfigDir()).toBe(join(process.env['CLAUDRIFT_TEST_HOME']!, '.claude'))
   })
 
   it('even with CLAUDE_CONFIG_DIR unset, the home fallback stays in the sandbox', () => {
     const noEnv = {} as Record<string, string | undefined>
-    expect(isUnder(claudeConfigDir(noEnv), realHome!)).toBe(false)
-    expect(isUnder(claudeGlobalConfigPath(noEnv), realHome!)).toBe(false)
+    expect(isReal(claudeConfigDir(noEnv))).toBe(false)
+    expect(isReal(claudeGlobalConfigPath(noEnv))).toBe(false)
+  })
+
+  it('flags real-home paths, including ones reached by traversal out of the sandbox', () => {
+    const real = [
+      [],
+      ['.claude'],
+      ['.claude', 'settings.json'],
+      ['.CLAUDE', 'skills'],
+      ['.claude.json'],
+      ['Documents', 'x'],
+      ['..foo']
+    ].map((parts) => join(realHome!, ...parts))
+    real.push(join(sandbox, '..', 'other'), `${sandbox}-sibling`)
+    for (const p of real) expect(isReal(p), p).toBe(true)
+    expect(isRealHomePath(join(realHome!, '.claude'), realHome!)).toBe(true)
   })
 })

@@ -69,6 +69,7 @@ export class CavemanService {
   private state: CavemanState = EMPTY_CAVEMAN
   private timer: ReturnType<typeof setInterval> | undefined
   private inFlight: Promise<CavemanState> | undefined
+  private disposed = false
 
   constructor(private deps: CavemanServiceDeps) {}
 
@@ -78,12 +79,14 @@ export class CavemanService {
 
   start(): void {
     if (this.timer) return
+    this.disposed = false
     void this.refresh()
     this.timer = setInterval(() => void this.refresh(), this.deps.pollMs ?? CAVEMAN_POLL_MS)
     this.timer.unref?.()
   }
 
   dispose(): void {
+    this.disposed = true
     if (this.timer) clearInterval(this.timer)
     this.timer = undefined
   }
@@ -105,6 +108,8 @@ export class CavemanService {
     const mode = parseCavemanMode(perSession ?? (await readCapped(join(this.deps.configDir, CAVEMAN_ACTIVE_FILE))))
     const suffix = mode ? sanitizeSuffix(await readCapped(join(this.deps.configDir, CAVEMAN_SUFFIX_FILE))) : null
     const next: CavemanState = { mode, suffix }
+    // A read already running when dispose() is called must not broadcast into a closing window.
+    if (this.disposed) return this.state
     if (next.mode !== this.state.mode || next.suffix !== this.state.suffix) {
       this.state = next
       this.deps.broadcast(next)

@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { isRealHomePath } from '../../../tests/real-home'
 import { trashDir } from '../paths'
 import { Trash, TRASH_MANIFEST, nodeTrashFs } from './trash'
 import type { TrashFs, TrashManifest } from './trash'
@@ -28,7 +29,7 @@ afterEach(async () => {
 describe('trash guard', () => {
   it('keeps the trash dir under the temp root', () => {
     expect(trashRoot.startsWith(root)).toBe(true)
-    expect(trashRoot.startsWith(process.env['CLAUDRIFT_TEST_REAL_HOME'] ?? '\0')).toBe(false)
+    expect(isRealHomePath(trashRoot, root)).toBe(false)
   })
 })
 
