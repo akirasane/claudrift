@@ -36,3 +36,14 @@
 - [x] Commit and push (4 main-process tests fail locally in untouched files)
 - [ ] User: enable Windows Sandbox (admin + reboot), run the test
 - [ ] Release after the test passes
+
+## 2026-12-08 — clear the 1.0 blockers
+- [x] (agent) Anthropic terms: bundling claude.exe allowed with conditions (unmodified binary, users sign in themselves, Commercial Terms); subscription use and the name "Claudrift" unclear -> user to ask Anthropic
+- [x] (agent) Tests green: sandbox guard no longer false-alarms when temp is under home; caveman poll deterministic; service no longer broadcasts after dispose
+- [x] `npm audit`: cross-spawn, hono, @hono/node-server updated in the lockfile only; production audit 0 (dev-only electron-builder glob advisories remain)
+- [x] README: repo is public now; unofficial-project note
+- [x] LICENSE file (MIT, user chose)
+- [x] Installer test prepared: released 0.40.0 in `D:\claude-tmp\installer-test\new`; `test-installer.wsb` + `test-update.wsb`
+- [ ] User: enable Windows Sandbox, run both .wsb files, check `results\`
+- [x] Final gates: typecheck, 1618 tests, build, check-main-deps, smoke
+- Not in scope without a go-ahead: commit, push, `1.0.0-rc.1` release

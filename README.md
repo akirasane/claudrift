@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/assets/logo-wordmark.svg" alt="Claudrift" width="360" /></p>
 
-Claudrift is a desktop GUI for Claude Code, built on the Claude Agent SDK (Electron, TypeScript, React). Windows is the supported platform. See [SPEC.md](SPEC.md) for the original plan.
+Claudrift is a desktop GUI for Claude Code, built on the Claude Agent SDK (Electron, TypeScript, React). Windows is the supported platform. See [SPEC.md](SPEC.md) for the original plan. Claudrift is an unofficial project, not affiliated with or endorsed by Anthropic.
 
 ## Features
 
@@ -55,7 +55,7 @@ The app was called ccwraper before. On first start, Claudrift moves `%APPDATA%cc
 
 ## License
 
-No license file is included in this repository; all rights reserved.
+[MIT](LICENSE) for Claudrift's own code. The bundled `claude` CLI and Agent SDK belong to Anthropic and are covered by [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance), not by this license. `vendor/` keeps its own licenses.
 
 # Developer notes
 
@@ -98,7 +98,7 @@ npm run spike                           # headless live SDK check, spends API bu
 ## Updates
 
 - Installed builds check GitHub releases for a newer version about 10 s after start and every 6 h (Preferences, Updates: "Check for updates automatically", on by default; "Check for updates" always works). A new version downloads in the background; a banner under the title bar then offers "Restart to update" (running sessions still trigger the usual quit confirmation), and it installs on quit otherwise. Because the app lives in Program Files, installing an update shows a Windows admin (UAC) prompt. Dev and unpacked builds never update.
-- Updating works only when the GitHub repo and its releases are **publicly readable**. The repo is currently private, so checks report an error in Preferences until it is made public; this never blocks the app.
+- Updating works only when the GitHub repo and its releases are **publicly readable** (they are). If a check fails, Preferences shows the error; this never blocks the app.
 - The installer is **unsigned**, so Windows SmartScreen may warn on the first install; the updater does not verify a publisher signature.
 
 ## CI and releases (GitHub Actions)
