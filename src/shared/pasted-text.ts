@@ -39,3 +39,13 @@ export function stripPastes(prompt: string): string {
   const label = pastes.length === 1 ? '[Pasted text]' : `[Pasted text x${pastes.length}]`
   return [text, label].filter(Boolean).join(' ')
 }
+
+const FILE_HEADER = /^\[file: ([^\]\n]+)\]\n/
+
+/** A text file travels like a paste, with a "[file: name]" first line so Claude and the card know its name. */
+export const fileToPaste = (name: string, content: string): string => `[file: ${name.replace(/[\]\n]/g, '_')}]\n${content}`
+
+export function splitFilePaste(paste: string): { name?: string; body: string } {
+  const m = FILE_HEADER.exec(paste)
+  return m ? { name: m[1]!, body: paste.slice(m[0].length) } : { body: paste }
+}

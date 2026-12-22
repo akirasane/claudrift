@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_IMAGE_BYTES, MAX_IMAGES } from '@shared/ipc'
-import { checkFile, dataUrl, readImages } from './attachments'
+import { MAX_TEXT_BYTES, checkFile, dataUrl, looksBinary, readImages, readTextFiles } from './attachments'
 
 const file = (name: string, type: string, bytes = 4): File => new File([new Uint8Array(bytes)], name, { type })
 
@@ -33,4 +33,29 @@ describe('readImages', () => {
   it('builds a data url', () => {
     expect(dataUrl({ mediaType: 'image/png', data: 'AAAA' })).toBe('data:image/png;base64,AAAA')
   })
+})
+
+describe('readTextFiles', () => {
+  const t = (name: string, body: string, type = ''): File => new File([body], name, { type })
+  it('accepts log, txt and csv as named pastes', async () => {
+    const r = await readTextFiles([t('a.log', 'x'), t('b.txt', 'y', 'text/plain'), t('c.csv', 'a,b')])
+    expect(r.rejected).toEqual([])
+    expect(r.accepted).toEqual(['[file: a.log]\nx', '[file: b.txt]\ny', '[file: c.csv]\na,b'])
+  })
+  it('rejects binary, oversize, empty and unknown types with a reason', async () => {
+    const r = await readTextFiles([
+      t('a.txt', 'a\0b'),
+      t('big.log', 'x'.repeat(MAX_TEXT_BYTES + 1)),
+      t('e.txt', ''),
+      t('p.exe', 'MZ')
+    ])
+    expect(r.accepted).toEqual([])
+    expect(r.rejected.map((x) => x.split(': ')[1])).toEqual([
+      'looks like a binary file, not text',
+      'larger than 200 KB',
+      'empty file',
+      'only images and text files (.txt, .log, .csv, ...) are supported'
+    ])
+  })
+  it('detects binary', () => expect(looksBinary('\uFFFD\uFFFD\uFFFD\uFFFDx')).toBe(true))
 })

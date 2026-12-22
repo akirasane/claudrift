@@ -1,3 +1,4 @@
+import { fileToPaste } from '@shared/pasted-text'
 import { IMAGE_MEDIA_TYPES, MAX_IMAGE_BYTES, MAX_IMAGES, type ImageAttachment } from '@shared/ipc'
 
 type MediaType = ImageAttachment['mediaType']
@@ -54,3 +55,38 @@ export async function readImages(files: File[], existing: number): Promise<Attac
 }
 
 export const dataUrl = (i: ImageAttachment): string => `data:${i.mediaType};base64,${i.data}`
+
+export const MAX_TEXT_BYTES = 200 * 1024
+const TEXT_EXT = /\.(txt|log|csv|tsv|md|json|jsonl|xml|ya?ml|toml|ini|conf|cfg|env|sql|html?|css|[cm]?[jt]sx?|py|java|cs|go|rs|sh|ps1|bat)$/i
+
+export const isTextFile = (f: { name: string; type: string }): boolean => f.type.startsWith('text/') || TEXT_EXT.test(f.name)
+
+/** Binary files contain NUL bytes or decode to replacement characters. */
+export const looksBinary = (s: string): boolean => s.includes('\0') || (s.match(/\uFFFD/g)?.length ?? 0) > 3
+
+export interface TextResult {
+  /** Each accepted file as a paste string (see fileToPaste). */
+  accepted: string[]
+  rejected: string[]
+}
+
+export async function readTextFiles(files: File[]): Promise<TextResult> {
+  const accepted: string[] = []
+  const rejected: string[] = []
+  for (const f of files) {
+    const n = f.name || 'file'
+    if (!isTextFile(f)) rejected.push(`${n}: only images and text files (.txt, .log, .csv, ...) are supported`)
+    else if (f.size === 0) rejected.push(`${n}: empty file`)
+    else if (f.size > MAX_TEXT_BYTES) rejected.push(`${n}: larger than ${MAX_TEXT_BYTES / 1024} KB`)
+    else {
+      try {
+        const t = await f.text()
+        if (looksBinary(t)) rejected.push(`${n}: looks like a binary file, not text`)
+        else accepted.push(fileToPaste(n, t))
+      } catch {
+        rejected.push(`${n}: could not be read`)
+      }
+    }
+  }
+  return { accepted, rejected }
+}

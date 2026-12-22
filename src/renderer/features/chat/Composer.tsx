@@ -10,7 +10,7 @@ import { SaverChip } from './SaverChip'
 import { SLASH_LISTBOX_ID, SlashPopup, slashOptionId } from './SlashPopup'
 import { FALLBACK_COMMANDS, filterCommands, slashQuery } from './slash-commands'
 import { ModeMenu } from './mode/ModeMenu'
-import { dataUrl, readImages } from './attachments'
+import { dataUrl, isImageType, readImages, readTextFiles } from './attachments'
 import { applyMention, mentionAt } from './mentions'
 import { routeSlash } from './slash-router'
 import { exportConversation } from './export-action'
@@ -53,9 +53,23 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
 
   const attach = async (files: File[]): Promise<void> => {
     if (files.length === 0) return
-    const cur = useChatStore.getState().draftImages[convId] ?? NO_IMAGES
-    const { accepted, rejected } = await readImages(files, cur.length)
-    if (accepted.length) useChatStore.getState().setDraftImages(convId, [...cur, ...accepted])
+    const imgFiles = files.filter((f) => isImageType(f.type))
+    const textFiles = files.filter((f) => !isImageType(f.type))
+    const rejected: string[] = []
+    if (imgFiles.length) {
+      const cur = useChatStore.getState().draftImages[convId] ?? NO_IMAGES
+      const r = await readImages(imgFiles, cur.length)
+      if (r.accepted.length) useChatStore.getState().setDraftImages(convId, [...cur, ...r.accepted])
+      rejected.push(...r.rejected)
+    }
+    if (textFiles.length) {
+      const r = await readTextFiles(textFiles)
+      if (r.accepted.length) {
+        const cur = useChatStore.getState().draftPastes[convId] ?? NO_PASTES
+        useChatStore.getState().setDraftPastes(convId, [...cur, ...r.accepted])
+      }
+      rejected.push(...r.rejected)
+    }
     if (rejected.length) toast.error('Could not attach', { description: rejected.join('\n') })
   }
   const removeImage = (idx: number): void =>
@@ -409,7 +423,7 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
               type="file"
               hidden
               multiple
-              accept={IMAGE_MEDIA_TYPES.join(',')}
+              accept={`${IMAGE_MEDIA_TYPES.join(',')},text/*,.log,.csv,.tsv,.md,.json,.jsonl,.yml,.yaml`}
               data-testid="composer-file-input"
               onChange={(e) => {
                 void attach(Array.from(e.target.files ?? []))
@@ -419,7 +433,7 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
             <Button
               variant="ghost"
               size="icon-md"
-              aria-label="Attach image"
+              aria-label="Attach image or text file"
               disabled={disabled}
               onClick={() => fileInput.current?.click()}
             >

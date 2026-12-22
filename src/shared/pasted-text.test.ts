@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPrompt, isLongPaste, parsePrompt, stripPastes } from './pasted-text'
+import { buildPrompt, fileToPaste, splitFilePaste, isLongPaste, parsePrompt, stripPastes } from './pasted-text'
 
 describe('pasted-text', () => {
   it('threshold: over 1000 chars or over 15 lines', () => {
@@ -25,5 +25,14 @@ describe('pasted-text', () => {
   it('stripPastes gives a short label for titles', () => {
     expect(stripPastes(buildPrompt('fix this', ['log']))).toBe('fix this [Pasted text]')
     expect(stripPastes('plain')).toBe('plain')
+  })
+})
+
+describe('file pastes', () => {
+  it('round-trips through the prompt', () => {
+    const p = fileToPaste('a.log', 'l1\nl2')
+    expect(splitFilePaste(p)).toEqual({ name: 'a.log', body: 'l1\nl2' })
+    expect(parsePrompt(buildPrompt('hi', [p])).pastes).toEqual([p])
+    expect(splitFilePaste('plain')).toEqual({ body: 'plain' })
   })
 })
