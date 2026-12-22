@@ -24,6 +24,7 @@ function Tab({ tab, active }: { tab: TabRef; active: boolean }): React.JSX.Eleme
   const bypass = useChatStore((s) => isBypass(effectiveMode(s, tab.convId)))
   const activate = useWorkspaceStore((s) => s.activateTab)
   const close = useWorkspaceStore((s) => s.closeTab)
+  const forkTab = useWorkspaceStore((s) => s.forkTab)
   const status = tabStatus(conv, unread && !active)
   const title = tabTitle(tab, conv)
   const [menu, setMenu] = useState<{ x: number; y: number } | undefined>()
@@ -104,6 +105,16 @@ function Tab({ tab, active }: { tab: TabRef; active: boolean }): React.JSX.Eleme
           style={{ position: 'fixed', left: menu.x, top: menu.y }}
           className="z-50 min-w-44 rounded-sm border border-line bg-bg-2 p-1 shadow-lg"
         >
+          <button
+            type="button"
+            role="menuitem"
+            className={item}
+            disabled={!conv?.meta.sessionId && !conv?.resumeSessionId}
+            title="Branch this session into a new tab"
+            onClick={() => void forkTab(tab.convId)}
+          >
+            Fork session
+          </button>
           <button type="button" role="menuitem" className={item} onClick={() => void continueInTerminal(tab.convId)}>
             Continue in terminal
           </button>

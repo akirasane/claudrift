@@ -85,6 +85,8 @@ interface WorkspaceState {
   cancelClose: () => void
   /** Reuse an empty draft tab of the project, else open a new draft tab. */
   newTab: (cwd?: string) => void
+  /** Open a new tab with this conversation's history; its first message starts a new (forked) session. */
+  forkTab: (convId: string) => Promise<boolean>
   cycleTab: (dir: 1 | -1) => void
   /** Rebuild history tabs from `tabs.v1`; transcripts load lazily on first activation. */
   restoreTabs: (data: PersistedTabs) => void
@@ -260,6 +262,22 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
 
     mirrorSession: doMirror,
 
+    forkTab: async (convId) => {
+      const chat = useChatStore.getState()
+      const c = chat.convs[convId]
+      const sid = c?.meta.sessionId ?? c?.resumeSessionId
+      if (!c || !sid) return false
+      const forkId = `fork-${Date.now()}-${++draftSeq}`
+      const base = get().tabs.find((t) => t.convId === convId)?.title ?? c.items.flatMap((i) => (i.kind === 'user' ? [i.text] : []))[0]
+      const line = (base ?? 'session').replace(/\s+/g, ' ').trim()
+      const title = `Fork: ${line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line}`
+      chat.createConv({ convId: forkId, cwd: c.cwd, resumeSessionId: sid, forkOf: sid })
+      addTab(forkId, c.cwd, { title })
+      show(forkId, { chatView: true })
+      await loadHistory(forkId, sid, c.cwd)
+      return true
+    },
+
     selectProject: (cwd) => {
       const go = (): void => {
         writeLastCwd(cwd)
@@ -386,7 +404,8 @@ useChatStore.subscribe((state, prev) => {
     const c = state.convs[t.convId]
     if (!c) return t
     let next = t
-    const sid = c.meta.sessionId ?? c.resumeSessionId
+    // A fork tab has no session of its own until its first message; it must not claim the parent's id.
+    const sid = c.meta.sessionId ?? (c.forkOf ? undefined : c.resumeSessionId)
     if (sid && sid !== t.sessionId) next = { ...next, sessionId: sid }
     if (!t.title) {
       const first = c.items.find((i) => i.kind === 'user')

@@ -46,6 +46,7 @@ export function createConvState(target: ChatTarget): ConvState {
     cwd: target.cwd,
     ...(target.localId ? { localId: target.localId } : {}),
     ...(target.resumeSessionId ? { resumeSessionId: target.resumeSessionId } : {}),
+    ...(target.forkOf ? { forkOf: target.forkOf } : {}),
     items: [],
     tools: {},
     pending: [],

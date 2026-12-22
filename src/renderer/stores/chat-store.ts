@@ -516,7 +516,7 @@ export const useChatStore = create<ChatState>((set, get) => {
           const model = get().draftModels[convId]
           const saver = get().savers[convId]
           const extraDirs = useExtraDirs.getState().dirsFor(c.cwd)
-          const summary = c.resumeSessionId ? await planResume(convId, c) : undefined
+          const summary = c.resumeSessionId && !c.forkOf ? await planResume(convId, c) : undefined
           const { localId } = await window.claudrift.session.start({
             cwd: c.cwd,
             prompt: summary ? handoffPrompt(summary, prompt) : prompt,
@@ -524,11 +524,20 @@ export const useChatStore = create<ChatState>((set, get) => {
             ...(extraDirs.length ? { additionalDirectories: extraDirs } : {}),
             ...(images?.length ? { images } : {}),
             ...(c.resumeSessionId && !summary ? { resumeId: c.resumeSessionId } : {}),
+            ...(c.forkOf && c.resumeSessionId ? { fork: true } : {}),
             ...(mode ? { permissionMode: mode } : {}),
             ...(model && model !== 'default' ? { model } : {}),
             ...(saver !== undefined ? { saver } : {})
           })
           get().bindLocalId(convId, localId)
+          // The fork now has its own session id; later suspends resume that one without forking again.
+          if (c.forkOf) {
+            patch(convId, (x) => {
+              const { forkOf: _f, ...rest } = x
+              void _f
+              return rest
+            })
+          }
           // A chat continued from a summary is a new session now: later suspends resume that one, not the old transcript.
           if (summary) {
             patch(convId, (x) => {

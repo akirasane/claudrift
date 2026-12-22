@@ -28,6 +28,8 @@ const ws = (): ReturnType<typeof useWorkspaceStore.getState> => useWorkspaceStor
  */
 export function buildActionCommands(qc: QueryClient, ctx: { activeConvId?: string; running: boolean }): PaletteCommand[] {
   const { activeConvId, running } = ctx
+  const ac = activeConvId ? useChatStore.getState().convs[activeConvId] : undefined
+  const canFork = !!(ac?.meta.sessionId ?? ac?.resumeSessionId)
   return [
     { id: 'action:new-session', title: 'New session', group: 'Actions', keywords: ['tab', 'chat', 'conversation'], icon: Plus, run: () => ws().newTab() },
     {
@@ -84,6 +86,18 @@ export function buildActionCommands(qc: QueryClient, ctx: { activeConvId?: strin
       disabled: !activeConvId,
       run: () => {
         if (activeConvId) void copyResumeCommand(activeConvId)
+      }
+    },
+    {
+      id: 'action:fork-session',
+      title: 'Fork session',
+      subtitle: 'Branch this session into a new tab',
+      group: 'Actions',
+      keywords: ['branch', 'copy', 'duplicate', 'tab'],
+      icon: GitBranch,
+      disabled: !canFork,
+      run: () => {
+        if (activeConvId) void ws().forkTab(activeConvId)
       }
     },
     {

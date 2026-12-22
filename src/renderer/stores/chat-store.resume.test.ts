@@ -115,3 +115,18 @@ describe('resuming a large old chat', () => {
     expect(start.mock.calls[0]![0]).toMatchObject({ prompt: 'hello' })
   })
 })
+
+describe('forking a session', () => {
+  it('starts a new session from the parent id with fork set, without summarizing, then clears the fork flag', async () => {
+    useChatStore.getState().createConv({ convId: 'f1', cwd: 'C:\\p', resumeSessionId: 'old', forkOf: 'old' })
+    await useChatStore.getState().submit('f1', 'try another way')
+    expect(contextInfo).not.toHaveBeenCalled()
+    expect(start.mock.calls[0]![0]).toMatchObject({ resumeId: 'old', fork: true, prompt: 'try another way' })
+    expect(useChatStore.getState().convs['f1']!.forkOf).toBeUndefined()
+  })
+
+  it('a normal resume does not fork', async () => {
+    await useChatStore.getState().submit('c1', 'go')
+    expect(start.mock.calls[0]![0]).not.toHaveProperty('fork')
+  })
+})
