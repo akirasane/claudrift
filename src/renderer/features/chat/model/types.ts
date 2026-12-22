@@ -3,7 +3,7 @@ import type { ImageAttachment } from '@shared/ipc'
 import type { SessionStatus, SlashCommandInfo, TaskStatus, Usage } from '@shared/events'
 
 /** Identifies a conversation shown in ChatView. */
-export type ChatTarget = { convId: string; cwd: string; localId?: string; resumeSessionId?: string; forkOf?: string }
+export type ChatTarget = { convId: string; cwd: string; localId?: string; resumeSessionId?: string; forkOf?: string; forkAt?: string }
 
 export type AssistantPart =
   | { kind: 'text'; text: string }
@@ -130,6 +130,8 @@ export interface ConvState {
   resumeSessionId?: string
   /** Set on a fork tab until its first message: the session whose history the new session branches from. */
   forkOf?: string
+  /** Fork tab made by editing a message: branch from just before this message (the SDK message uuid before it). */
+  forkAt?: string
   items: ChatItem[]
   tools: Record<string, ToolCallView>
   pending: PendingPermission[]

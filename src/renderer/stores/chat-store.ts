@@ -525,6 +525,7 @@ export const useChatStore = create<ChatState>((set, get) => {
             ...(images?.length ? { images } : {}),
             ...(c.resumeSessionId && !summary ? { resumeId: c.resumeSessionId } : {}),
             ...(c.forkOf && c.resumeSessionId ? { fork: true } : {}),
+            ...(c.forkOf && c.resumeSessionId && c.forkAt ? { resumeBefore: c.forkAt } : {}),
             ...(mode ? { permissionMode: mode } : {}),
             ...(model && model !== 'default' ? { model } : {}),
             ...(saver !== undefined ? { saver } : {})
@@ -533,8 +534,9 @@ export const useChatStore = create<ChatState>((set, get) => {
           // The fork now has its own session id; later suspends resume that one without forking again.
           if (c.forkOf) {
             patch(convId, (x) => {
-              const { forkOf: _f, ...rest } = x
+              const { forkOf: _f, forkAt: _a, ...rest } = x
               void _f
+              void _a
               return rest
             })
           }

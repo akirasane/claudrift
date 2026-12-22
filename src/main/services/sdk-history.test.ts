@@ -85,3 +85,13 @@ describe('pasted text in history', () => {
     expect(ev).toEqual([{ t: 'user_message', text: 'look', uuid: 'u1', pastes: ['a\nb'] }])
   })
 })
+
+describe('uuidBefore', () => {
+  const m = (uuid: string): RawSessionMessage => ({ type: 'user', uuid, session_id: 's', message: {}, parent_tool_use_id: null })
+  it('returns the previous entry uuid, or undefined for the first or an unknown one', async () => {
+    const { uuidBefore } = await import('./sdk-history')
+    expect(uuidBefore([m('a'), m('b'), m('c')], 'c')).toBe('b')
+    expect(uuidBefore([m('a'), m('b')], 'a')).toBeUndefined()
+    expect(uuidBefore([m('a')], 'zz')).toBeUndefined()
+  })
+})

@@ -48,6 +48,12 @@ export async function loadSdkHistory(): Promise<HistoryApi> {
   }
 }
 
+/** Uuid of the transcript entry just before `uuid` (the point to resume at to drop that message and all after it). */
+export function uuidBefore(messages: RawSessionMessage[], uuid: string): string | undefined {
+  const i = messages.findIndex((m) => m.uuid === uuid)
+  return i > 0 ? messages[i - 1]!.uuid : undefined
+}
+
 const SYSTEM_REMINDER_RE = /<system-reminder>[\s\S]*?<\/system-reminder>/g
 const COMMAND_NAME_RE = /<command-name>([\s\S]*?)<\/command-name>/
 const COMMAND_ARGS_RE = /<command-args>([\s\S]*?)<\/command-args>/

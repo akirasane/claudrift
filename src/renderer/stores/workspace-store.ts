@@ -87,6 +87,8 @@ interface WorkspaceState {
   newTab: (cwd?: string) => void
   /** Open a new tab with this conversation's history; its first message starts a new (forked) session. */
   forkTab: (convId: string) => Promise<boolean>
+  /** Edit a sent message: open a fork that ends before it, with its text and attachments back in the composer. */
+  editMessage: (convId: string, itemId: string) => Promise<boolean>
   cycleTab: (dir: 1 | -1) => void
   /** Rebuild history tabs from `tabs.v1`; transcripts load lazily on first activation. */
   restoreTabs: (data: PersistedTabs) => void
@@ -275,6 +277,37 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
       addTab(forkId, c.cwd, { title })
       show(forkId, { chatView: true })
       await loadHistory(forkId, sid, c.cwd)
+      return true
+    },
+
+    editMessage: async (convId, itemId) => {
+      const chat = useChatStore.getState()
+      const c = chat.convs[convId]
+      const sid = c?.meta.sessionId ?? c?.resumeSessionId
+      const idx = c ? c.items.findIndex((i) => i.id === itemId) : -1
+      const item = c?.items[idx]
+      if (!c || !sid || !item || item.kind !== 'user') return false
+      // The SDK cuts the transcript just before this message; with nothing before it, the edit is a fresh chat.
+      const hasPrev = !!item.messageId && c.items.slice(0, idx).some((i) => i.kind === 'user')
+      const forkId = `fork-${Date.now()}-${++draftSeq}`
+      const line = item.text.replace(/\s+/g, ' ').trim()
+      const title = `Edit: ${line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line}`
+      const kept = c.items.slice(0, idx)
+      if (!hasPrev) {
+        chat.createConv({ convId: forkId, cwd: c.cwd })
+      } else {
+        chat.createConv({ convId: forkId, cwd: c.cwd, resumeSessionId: sid, forkOf: sid, forkAt: item.messageId! })
+      }
+      addTab(forkId, c.cwd, { title })
+      show(forkId, { chatView: true })
+      loaded.add(forkId)
+      useChatStore.setState((s) => {
+        const f = s.convs[forkId]
+        return f ? { convs: { ...s.convs, [forkId]: { ...f, items: kept, tools: c.tools } } } : s
+      })
+      chat.setDraft(forkId, item.text)
+      if (item.images?.length) chat.setDraftImages(forkId, item.images)
+      if (item.pastes?.length) chat.setDraftPastes(forkId, item.pastes)
       return true
     },
 

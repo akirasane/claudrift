@@ -113,6 +113,7 @@ export class SessionManager {
         ...(this.deps.autoAllow ? { autoAllow: this.deps.autoAllow } : {}),
         ...(args.resumeId ? { resumeId: args.resumeId } : {}),
         ...(args.fork ? { fork: args.fork } : {}),
+        ...(args.fork && args.resumeBefore ? { resumeBefore: args.resumeBefore } : {}),
         ...(this.deps.onRateLimitInfo ? { onRateLimitInfo: this.deps.onRateLimitInfo } : {}),
         onEvent: (e) => {
           if (e.t === 'init') {

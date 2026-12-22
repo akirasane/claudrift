@@ -7,6 +7,7 @@ import type { ChatItem } from './model/types'
 import { SubagentCard } from './tools/SubagentCard'
 import { ToolCard } from './tools/ToolCard'
 import { UserMessage } from './UserMessage'
+import { EditMessageButton } from './EditMessageButton'
 import { RewindControl } from './rewind/RewindControl'
 
 function ToolItem({ convId, toolUseId, depth }: { convId: string; toolUseId: string; depth: number }): React.JSX.Element {
@@ -31,6 +32,7 @@ export function ItemView({ convId, item, depth = 0 }: { convId: string; item: Ch
   switch (item.kind) {
     case 'user':
       return <UserMessage text={item.text} {...(item.images ? { images: item.images } : {})} {...(item.pastes ? { pastes: item.pastes } : {})}>
+          {item.messageId ? <EditMessageButton convId={convId} itemId={item.id} /> : null}
           {item.messageId ? <RewindControl convId={convId} messageId={item.messageId} /> : null}
         </UserMessage>
     case 'assistant':

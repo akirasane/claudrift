@@ -18,6 +18,7 @@ import type { Block, SessionEvent, SlashCommandInfo, Usage } from '../../shared/
 import { limitTypeFromText, looksLikeUsageLimit, normalizeResetsAt, parseLimitReset } from '../../shared/rate-limit'
 import { resolveClaudeExecutable } from '../paths'
 import { createUsageRefresher } from './usage-limits'
+import { loadSdkHistory, uuidBefore, type HistoryApi } from './sdk-history'
 
 export type PermissionModeName = 'default' | 'acceptEdits' | 'bypassPermissions' | 'plan' | 'dontAsk' | 'auto'
 
@@ -42,6 +43,10 @@ export interface AdapterOptions {
   chrome?: boolean
   resumeId?: string
   fork?: boolean
+  /** With `fork`: resume only up to the entry before this user message uuid. */
+  resumeBefore?: string
+  /** Test seam for the transcript lookup behind `resumeBefore`. */
+  historyImpl?: HistoryApi
   /** Override binary path; otherwise resolved via resolveClaudeExecutable(). */
   claudePath?: string
   /** Defaults to ['user','project','local'] (SDK loads none by default). */
@@ -756,6 +761,12 @@ export function mapMessage(m: SDKMessage, state: MapState): SessionEvent[] {
 }
 
 export async function startSdkSession(opts: AdapterOptions): Promise<AdapterSession> {
+  let resumeAt: string | undefined
+  if (opts.resumeId && opts.fork && opts.resumeBefore) {
+    const hist = opts.historyImpl ?? (await loadSdkHistory())
+    resumeAt = uuidBefore(await hist.getSessionMessages(opts.resumeId, { dir: opts.cwd }), opts.resumeBefore)
+    if (!resumeAt) throw new Error('Could not find that message in the session transcript.')
+  }
   const queryFn: QueryImpl = opts.queryImpl ?? (await import('@anthropic-ai/claude-agent-sdk')).query
   if (opts.permissionMode === 'bypassPermissions' && !opts.allowBypass) throw new Error(BYPASS_DISABLED)
   const input = new InputQueue()
@@ -787,7 +798,7 @@ export async function startSdkSession(opts: AdapterOptions): Promise<AdapterSess
     permissionMode: (opts.permissionMode ?? 'default') as SdkPermissionMode,
     ...(opts.allowBypass ? { allowDangerouslySkipPermissions: true } : {}),
     ...(opts.model ? { model: opts.model } : {}),
-    ...(opts.resumeId ? { resume: opts.resumeId, forkSession: opts.fork === true } : {}),
+    ...(opts.resumeId ? { resume: opts.resumeId, forkSession: opts.fork === true, ...(resumeAt ? { resumeSessionAt: resumeAt } : {}) } : {}),
     ...(opts.chrome ? { extraArgs: { chrome: null } } : {}),
     ...(opts.maxTurns ? { maxTurns: opts.maxTurns } : {}),
     ...(opts.maxBudgetUsd ? { maxBudgetUsd: opts.maxBudgetUsd } : {}),

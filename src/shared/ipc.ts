@@ -68,6 +68,8 @@ export const SessionStartSchema = z
     permissionMode: PermissionModeSchema.optional(),
     resumeId: z.string().optional(),
     fork: z.boolean().optional(),
+    /** With `fork`: branch from just before this user message uuid, leaving it and later turns out. */
+    resumeBefore: z.string().optional(),
     /** Token saver for this chat: true / false overrides the app default, undefined follows it. */
     saver: z.boolean().optional()
   })
