@@ -30,7 +30,7 @@ function ToolItem({ convId, toolUseId, depth }: { convId: string; toolUseId: str
 export function ItemView({ convId, item, depth = 0 }: { convId: string; item: ChatItem; depth?: number }): React.JSX.Element {
   switch (item.kind) {
     case 'user':
-      return <UserMessage text={item.text} {...(item.images ? { images: item.images } : {})}>
+      return <UserMessage text={item.text} {...(item.images ? { images: item.images } : {})} {...(item.pastes ? { pastes: item.pastes } : {})}>
           {item.messageId ? <RewindControl convId={convId} messageId={item.messageId} /> : null}
         </UserMessage>
     case 'assistant':

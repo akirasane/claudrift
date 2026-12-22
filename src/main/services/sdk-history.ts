@@ -3,6 +3,7 @@
 // Dynamic import() because the SDK is ESM-only and the main bundle is CJS.
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { SessionEvent } from '../../shared/events'
+import { parsePrompt } from '../../shared/pasted-text'
 import { mapMessage } from './sdk-adapter'
 
 /** Structural copy of the SDK's SDKSessionInfo fields we use. */
@@ -71,6 +72,11 @@ export function userPromptText(raw: string): string | undefined {
   return text
 }
 
+function userEvent(raw: string, uuid: string): SessionEvent {
+  const { text, pastes } = parsePrompt(raw)
+  return { t: 'user_message', text, uuid, ...(pastes.length ? { pastes } : {}) }
+}
+
 function asRecord(v: unknown): Record<string, unknown> | undefined {
   return v && typeof v === 'object' ? (v as Record<string, unknown>) : undefined
 }
@@ -90,7 +96,7 @@ export function mapHistoryMessage(m: RawSessionMessage): SessionEvent[] {
       const sub = m.parent_tool_use_id != null // subagent prompt: not a user prompt
       if (typeof content === 'string') {
         const text = sub ? undefined : userPromptText(content)
-        if (text) out.push({ t: 'user_message', text, uuid: m.uuid })
+        if (text) out.push(userEvent(text, m.uuid))
       } else if (Array.isArray(content)) {
         // tool_result blocks reuse the live mapping
         out.push(...mapMessage(m as unknown as SDKMessage, { msgId: m.uuid }))
@@ -100,7 +106,7 @@ export function mapHistoryMessage(m: RawSessionMessage): SessionEvent[] {
             .filter((b) => b?.['type'] === 'text' && typeof b['text'] === 'string')
             .map((b) => String(b?.['text']))
           const text = userPromptText(texts.join('\n'))
-          if (text && texts.length) out.unshift({ t: 'user_message', text, uuid: m.uuid })
+          if (text && texts.length) out.unshift(userEvent(text, m.uuid))
         }
       }
       return out

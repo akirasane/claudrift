@@ -1,3 +1,4 @@
+import { buildPrompt } from '@shared/pasted-text'
 import { useExtraDirs } from './extra-dirs-store'
 import type { ImageAttachment } from '@shared/ipc'
 import { create } from 'zustand'
@@ -33,6 +34,7 @@ export interface QueuedMessage {
   id: string
   text: string
   images?: ImageAttachment[]
+  pastes?: string[]
 }
 
 interface ChatState {
@@ -54,9 +56,12 @@ interface ChatState {
   /** Images attached to the unsent message, per conversation. */
   draftImages: Record<string, ImageAttachment[]>
   setDraftImages: (convId: string, images: ImageAttachment[]) => void
+  /** Long pasted texts attached to the unsent message (shown as cards). */
+  draftPastes: Record<string, string[]>
+  setDraftPastes: (convId: string, pastes: string[]) => void
   /** Messages typed while a turn runs; each is sent when the turn ends, or at once via sendQueuedNow. */
   queues: Record<string, QueuedMessage[]>
-  enqueue: (convId: string, text: string, images?: ImageAttachment[]) => void
+  enqueue: (convId: string, text: string, images?: ImageAttachment[], pastes?: string[]) => void
   removeQueued: (convId: string, id: string) => void
   /** Move the message to the front and stop the running turn so it goes out now. */
   sendQueuedNow: (convId: string, id: string) => Promise<void>
@@ -75,7 +80,7 @@ interface ChatState {
   reseedMirror: (convId: string, events: SessionEvent[]) => void
   bindLocalId: (convId: string, localId: string) => void
   applyEvent: (localId: string, e: SessionEvent) => void
-  submit: (convId: string, text: string, images?: ImageAttachment[]) => Promise<void>
+  submit: (convId: string, text: string, images?: ImageAttachment[], pastes?: string[]) => Promise<void>
   /** `/clear`: clear the visible transcript and, for a live session, the CLI's context. */
   clearConversation: (convId: string) => Promise<void>
   interrupt: (convId: string) => Promise<void>
@@ -307,14 +312,15 @@ export const useChatStore = create<ChatState>((set, get) => {
     setSaver: (convId, on) => set((s) => (s.convs[convId]?.localId ? s : { savers: { ...s.savers, [convId]: on } })),
     drafts: {},
     draftImages: {},
+    draftPastes: {},
     lastActive: {},
     queues: {},
 
-    enqueue: (convId, text, images) =>
+    enqueue: (convId, text, images, pastes) =>
       set((s) => ({
         queues: {
           ...s.queues,
-          [convId]: [...(s.queues[convId] ?? []), { id: crypto.randomUUID(), text, ...(images?.length ? { images } : {}) }]
+          [convId]: [...(s.queues[convId] ?? []), { id: crypto.randomUUID(), text, ...(images?.length ? { images } : {}), ...(pastes?.length ? { pastes } : {}) }]
         }
       })),
 
@@ -345,6 +351,17 @@ export const useChatStore = create<ChatState>((set, get) => {
           return { draftImages }
         }
         return { draftImages: { ...s.draftImages, [convId]: images } }
+      }),
+
+    setDraftPastes: (convId, pastes) =>
+      set((s) => {
+        if (pastes.length === 0) {
+          if (!s.draftPastes[convId]) return s
+          const { [convId]: _p, ...draftPastes } = s.draftPastes
+          void _p
+          return { draftPastes }
+        }
+        return { draftPastes: { ...s.draftPastes, [convId]: pastes } }
       }),
 
     setDraft: (convId, text) =>
@@ -420,6 +437,8 @@ export const useChatStore = create<ChatState>((set, get) => {
         if (gone?.localId) retired.add(gone.localId)
         const { [convId]: _d, ...drafts } = s.drafts
         const { [convId]: _im, ...draftImages } = s.draftImages
+        const { [convId]: _dp, ...draftPastes } = s.draftPastes
+        void _dp
         const { [convId]: _a, ...lastActive } = s.lastActive
         const { [convId]: _q, ...queues } = s.queues
         void _d
@@ -430,7 +449,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         void _sv
         const { [convId]: _rf, ...resumeFull } = s.resumeFull
         void _rf
-        return { convs, localToConv, drafts, draftImages, lastActive, queues, savers, resumeFull }
+        return { convs, localToConv, drafts, draftImages, draftPastes, lastActive, queues, savers, resumeFull }
       }),
 
     seedFromHistory: (convId, events) => patch(convId, (c) => reduceAll(c, events, Date.now())),
@@ -467,7 +486,7 @@ export const useChatStore = create<ChatState>((set, get) => {
       else flush() // flush queued deltas first so ordering is preserved
     },
 
-    submit: async (convId, text, images) => {
+    submit: async (convId, text, images, pastes) => {
       const c = get().convs[convId]
       if (!c) return
       if (!c.localId && Object.values(get().convs).filter(isLive).length >= MAX_LIVE_SESSIONS) {
@@ -478,6 +497,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         if (!victim) {
           get().setDraft(convId, text)
           if (images?.length) get().setDraftImages(convId, images)
+          if (pastes?.length) get().setDraftPastes(convId, pastes)
           fail(convId, new Error(CAP_MESSAGE))
           return
         }
@@ -485,10 +505,11 @@ export const useChatStore = create<ChatState>((set, get) => {
       }
       set((s) => ({ lastActive: { ...s.lastActive, [convId]: Date.now() } }))
       const messageId = crypto.randomUUID()
-      patch(convId, (x) => addUserItem(x, text, Date.now(), images, messageId))
+      patch(convId, (x) => addUserItem(x, text, Date.now(), images, messageId, pastes))
+      const prompt = buildPrompt(text, pastes)
       try {
         if (c.localId) {
-          await window.claudrift.session.send({ localId: c.localId, text, messageId, ...(images?.length ? { images } : {}) })
+          await window.claudrift.session.send({ localId: c.localId, text: prompt, messageId, ...(images?.length ? { images } : {}) })
         } else {
           const mode = get().modes[convId]
           if (mode) startRequested.set(convId, mode)
@@ -498,7 +519,7 @@ export const useChatStore = create<ChatState>((set, get) => {
           const summary = c.resumeSessionId ? await planResume(convId, c) : undefined
           const { localId } = await window.claudrift.session.start({
             cwd: c.cwd,
-            prompt: summary ? handoffPrompt(summary, text) : text,
+            prompt: summary ? handoffPrompt(summary, prompt) : prompt,
             messageId,
             ...(extraDirs.length ? { additionalDirectories: extraDirs } : {}),
             ...(images?.length ? { images } : {}),
@@ -643,7 +664,7 @@ function drainQueue(convId: string): void {
   const next = st.queues[convId]?.[0]
   if (!c || !next || selectIsRunning(c) || c.pending.length > 0 || c.status === 'error') return
   st.removeQueued(convId, next.id)
-  void st.submit(convId, next.text, next.images)
+  void st.submit(convId, next.text, next.images, next.pastes)
 }
 
 // A turn ended (running -> idle): send the next queued message, in any tab.

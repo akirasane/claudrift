@@ -43,7 +43,7 @@ export type SessionEvent =
       plugins?: { name: string; path: string; version?: string }[]
     }
   /** History replay only; live prompts are added optimistically by the renderer. */
-  | { t: 'user_message'; text: string; uuid?: string }
+  | { t: 'user_message'; text: string; uuid?: string; pastes?: string[] }
   | { t: 'text_delta'; msgId: string; text: string }
   | { t: 'thinking_delta'; msgId: string; text: string }
   /** Streamed chunk of an Edit / Write tool's input JSON (throttled); the renderer's live-edit panel only. */

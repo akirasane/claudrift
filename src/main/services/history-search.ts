@@ -3,6 +3,7 @@ import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { HistorySearchHit } from '../../shared/events'
+import { stripPastes } from '../../shared/pasted-text'
 import { transcriptsRoot } from '../paths'
 import { loadSdkHistory, userPromptText, type HistoryApi, type RawSessionInfo } from './sdk-history'
 
@@ -138,7 +139,7 @@ export class HistorySearchService {
           hits.push({
             sessionId: s.sessionId,
             cwd: s.cwd,
-            title: s.customTitle || s.summary || s.firstPrompt || s.sessionId,
+            title: s.customTitle || s.summary || (s.firstPrompt ? stripPastes(s.firstPrompt) : '') || s.sessionId,
             snippet,
             lastModified: s.lastModified
           })

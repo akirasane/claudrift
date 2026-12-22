@@ -14,3 +14,14 @@ describe('UserMessage', () => {
     expect(container.querySelector('p')).toBeNull()
   })
 })
+
+describe('UserMessage pasted text', () => {
+  it('shows a card and opens the full text in a modal', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    render(<UserMessage text="see log" pastes={['line1\nline2\nline3']} />)
+    expect(screen.queryByText(/line3/, { selector: 'pre' })).toBeNull()
+    fireEvent.click(screen.getByTestId('pasted-text-card').querySelector('button')!)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(document.querySelector('pre')?.textContent).toBe('line1\nline2\nline3')
+  })
+})

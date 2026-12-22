@@ -71,3 +71,17 @@ describe('mapHistoryMessages', () => {
     expect(mapHistoryMessage({ ...bad, type: 'user', message: null } as RawSessionMessage)).toEqual([])
   })
 })
+
+describe('pasted text in history', () => {
+  it('turns pasted_text markers back into pastes', async () => {
+    const { buildPrompt } = await import('../../shared/pasted-text')
+    const ev = mapHistoryMessage({
+      type: 'user',
+      uuid: 'u1',
+      session_id: 's',
+      message: { role: 'user', content: buildPrompt('look', ['a\nb']) },
+      parent_tool_use_id: null
+    } as never)
+    expect(ev).toEqual([{ t: 'user_message', text: 'look', uuid: 'u1', pastes: ['a\nb'] }])
+  })
+})

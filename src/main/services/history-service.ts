@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import type { HistorySessionInfo, ProjectInfo, SessionContextInfo, SessionEvent } from '../../shared/events'
+import { stripPastes } from '../../shared/pasted-text'
 import { normalizeCwdKey } from '../paths'
 import { sessionContext } from './session-context'
 import { appendSummary, summarizeWithSdk, transcriptText, type SummarizeFn, type SummaryKind } from './session-summary'
@@ -16,11 +17,11 @@ export interface HistoryServiceDeps {
 function toInfo(s: RawSessionInfo, cwd: string): HistorySessionInfo {
   const info: HistorySessionInfo = {
     sessionId: s.sessionId,
-    title: s.customTitle || s.summary || s.firstPrompt || s.sessionId,
+    title: s.customTitle || s.summary || (s.firstPrompt ? stripPastes(s.firstPrompt) : '') || s.sessionId,
     cwd,
     lastModified: s.lastModified
   }
-  if (s.firstPrompt) info.firstPrompt = s.firstPrompt
+  if (s.firstPrompt) info.firstPrompt = stripPastes(s.firstPrompt)
   if (s.gitBranch) info.gitBranch = s.gitBranch
   if (s.createdAt != null) info.createdAt = s.createdAt
   if (s.fileSize != null) info.fileSize = s.fileSize

@@ -279,7 +279,7 @@ export function reduce(conv: ConvState, e: SessionEvent, now = 0): ConvState {
       }
     case 'user_message': {
       const seq = conv.seq + 1
-      return { ...conv, seq, items: [...conv.items, { kind: 'user', id: `i${seq}`, text: e.text, ...(e.uuid ? { messageId: e.uuid } : {}) }] }
+      return { ...conv, seq, items: [...conv.items, { kind: 'user', id: `i${seq}`, text: e.text, ...(e.pastes?.length ? { pastes: e.pastes } : {}), ...(e.uuid ? { messageId: e.uuid } : {}) }] }
     }
     case 'tool_input_delta':
       return conv
@@ -517,9 +517,9 @@ export function reduce(conv: ConvState, e: SessionEvent, now = 0): ConvState {
 }
 
 /** Optimistic local user prompt (live sessions do not echo it). */
-export function addUserItem(conv: ConvState, text: string, now = 0, images?: ImageAttachment[], messageId?: string): ConvState {
+export function addUserItem(conv: ConvState, text: string, now = 0, images?: ImageAttachment[], messageId?: string, pastes?: string[]): ConvState {
   const seq = conv.seq + 1
-  const item = { kind: 'user' as const, id: `i${seq}`, text, ...(images?.length ? { images } : {}), ...(messageId ? { messageId } : {}) }
+  const item = { kind: 'user' as const, id: `i${seq}`, text, ...(images?.length ? { images } : {}), ...(pastes?.length ? { pastes } : {}), ...(messageId ? { messageId } : {}) }
   // Sent while Claude is working: the CLI folds it into the running turn, so keep that turn going.
   if (conv.turn && conv.status === 'running') return { ...conv, seq, items: [...conv.items, item] }
   // A new prompt starts a fresh live turn.

@@ -1,3 +1,4 @@
+import { buildPrompt } from '@shared/pasted-text'
 import type { ConvState } from './model/types'
 import { argSummary } from './tools/tool-format'
 
@@ -34,7 +35,7 @@ export function conversationToMarkdown(conv: Pick<ConvState, 'items' | 'tools'>,
     if (item.kind === 'user') {
       flushTools()
       const images = item.images?.length ? `\n\n_${item.images.length} image${item.images.length === 1 ? '' : 's'} attached_` : ''
-      out.push('## User', '', `${item.text.trim()}${images}`, '')
+      out.push('## User', '', `${buildPrompt(item.text.trim(), item.pastes)}${images}`, '')
     } else if (item.kind === 'assistant') {
       if (item.parentToolUseId) continue
       const text = item.parts

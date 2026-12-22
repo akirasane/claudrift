@@ -21,6 +21,7 @@ export function QueuedMessages({ convId }: { convId: string }): React.JSX.Elemen
           <span className="shrink-0 text-xs text-fg-3">{i === 0 ? 'Next' : `#${i + 1}`}</span>
           <span className="min-w-0 flex-1 truncate" title={m.text}>
             {m.text}
+            {m.pastes?.length ? ` (+${m.pastes.length} pasted text${m.pastes.length > 1 ? 's' : ''})` : ''}
             {m.images?.length ? ` (+${m.images.length} image${m.images.length > 1 ? 's' : ''})` : ''}
           </span>
           <Tooltip content="Stop the current turn and send this now">

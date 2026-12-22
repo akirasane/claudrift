@@ -22,9 +22,12 @@ import { useWorkspaceStore } from '@/stores/workspace-store'
 import { usePaletteStore } from '../palette/palette-store'
 import { requestRunInTerminal } from '@/lib/terminal-bus'
 import { MENTION_LISTBOX_ID, MentionPopup, mentionOptionId } from './MentionPopup'
+import { isLongPaste } from '@shared/pasted-text'
+import { PastedTextCard } from './PastedTextCard'
 import { IMAGE_MEDIA_TYPES, type ImageAttachment } from '@shared/ipc'
 
 const NO_IMAGES: ImageAttachment[] = []
+const NO_PASTES: string[] = []
 
 export interface ComposerProps {
   convId: string
@@ -44,6 +47,7 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
   const setText = React.useCallback((v: string) => useChatStore.getState().setDraft(convId, v), [convId])
   const ref = React.useRef<HTMLTextAreaElement>(null)
   const images = useChatStore((s) => s.draftImages[convId]) ?? NO_IMAGES
+  const pastes = useChatStore((s) => s.draftPastes[convId]) ?? NO_PASTES
   const fileInput = React.useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = React.useState(false)
 
@@ -204,11 +208,11 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
     }
   }
 
-  const canSend = !disabled && (text.trim().length > 0 || images.length > 0)
+  const canSend = !disabled && (text.trim().length > 0 || images.length > 0 || pastes.length > 0)
   const send = (): void => {
     if (!canSend) return
     const value = text.trim()
-    if (images.length === 0) {
+    if (images.length === 0 && pastes.length === 0) {
       const action = routeSlash(value, userCommandNames)
       if (action) {
         setText('')
@@ -217,7 +221,9 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
       }
     }
     const imgs = images
+    const pst = pastes
     setText('')
+    useChatStore.getState().setDraftPastes(convId, [])
     useChatStore.getState().setDraftImages(convId, [])
     // While Claude works, a plain message goes straight in: the CLI hands it to Claude after the current tool, like
     // typing into Claude Code's terminal. Slash commands, a pending approval or a session still starting wait in the queue.
@@ -225,11 +231,11 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
       const c = useChatStore.getState().convs[convId]
       const steer = !!c?.localId && c.status === 'running' && !hasPending && !value.startsWith('/')
       if (!steer) {
-        useChatStore.getState().enqueue(convId, value, imgs)
+        useChatStore.getState().enqueue(convId, value, imgs, pst)
         return
       }
     }
-    void useChatStore.getState().submit(convId, value, imgs)
+    void useChatStore.getState().submit(convId, value, imgs, pst)
   }
   const stop = (): void => {
     void useChatStore.getState().interrupt(convId)
@@ -292,6 +298,17 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
               ))}
             </ul>
           ) : null}
+          {pastes.length > 0 ? (
+            <div className="flex flex-wrap gap-2 px-3 pt-3" data-testid="composer-pastes">
+              {pastes.map((p, i) => (
+                <PastedTextCard
+                  key={i}
+                  text={p}
+                  onRemove={() => useChatStore.getState().setDraftPastes(convId, pastes.filter((_, j) => j !== i))}
+                />
+              ))}
+            </div>
+          ) : null}
           <textarea
             ref={ref}
             value={text}
@@ -317,7 +334,14 @@ export function Composer({ convId, disabled = false, disabledReason }: ComposerP
             onSelect={(e) => trackCaret(e.currentTarget)}
             onPaste={(e) => {
               const files = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith('image/'))
-              if (files.length === 0) return
+              if (files.length === 0) {
+                const pasted = e.clipboardData.getData('text/plain')
+                if (!isLongPaste(pasted)) return
+                e.preventDefault()
+                const cur = useChatStore.getState().draftPastes[convId] ?? NO_PASTES
+                useChatStore.getState().setDraftPastes(convId, [...cur, pasted])
+                return
+              }
               e.preventDefault()
               void attach(files)
             }}
