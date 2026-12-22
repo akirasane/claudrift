@@ -8,6 +8,7 @@ import { FirstRunCard } from '@/features/onboarding/FirstRunCard'
 import { MemorySuggest } from '@/features/onboarding/MemorySuggest'
 import { StarterPrompts } from '@/features/onboarding/StarterPrompts'
 import { ItemView } from './ItemView'
+import { findRows } from './find'
 import { selectRows } from './model/selectors'
 import type { ChatRow } from './model/tool-groups'
 import { ToolGroup } from './tools/ToolGroup'
@@ -21,7 +22,14 @@ const EMPTY: ChatRow[] = []
  * streaming unless the user scrolled up. Only newly appended items get a transform/opacity enter, applied to the
  * inner element (the absolutely positioned virtual row is never animated).
  */
-export function MessageList({ convId, cwd }: { convId: string; cwd?: string }): React.JSX.Element {
+export interface FindState {
+  query: string
+  /** Index into the matching rows. */
+  index: number
+  onCount: (n: number) => void
+}
+
+export function MessageList({ convId, cwd, find }: { convId: string; cwd?: string; find?: FindState }): React.JSX.Element {
   const items =
     useChatStore((s) => {
       const c = s.convs[convId]
@@ -74,6 +82,19 @@ export function MessageList({ convId, cwd }: { convId: string; cwd?: string }): 
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+
+  const findQuery = find?.query ?? ''
+  const matches = React.useMemo(() => findRows(items, findQuery), [items, findQuery])
+  const onCount = find?.onCount
+  React.useEffect(() => onCount?.(matches.length), [matches.length, onCount])
+  const activeRow = matches.length ? matches[((find?.index ?? 0) % matches.length + matches.length) % matches.length] : undefined
+  React.useEffect(() => {
+    if (activeRow === undefined) return
+    stick.current = false
+    setAway(true)
+    virtualizer.scrollToIndex(activeRow, { align: 'center' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRow, findQuery])
 
   const toLatest = (): void => {
     const el = scrollRef.current
@@ -129,8 +150,9 @@ export function MessageList({ convId, cwd }: { convId: string; cwd?: string }): 
                     key={v.key}
                     data-index={v.index}
                     data-testid="message-row"
+                    data-find-active={v.index === activeRow ? 'true' : undefined}
                     ref={virtualizer.measureElement}
-                    className="absolute left-0 top-0 w-full"
+                    className={cn('absolute left-0 top-0 w-full', matches.includes(v.index) && 'rounded-md', v.index === activeRow && 'outline outline-2 outline-accent-from')}
                     style={{ transform: `translateY(${v.start}px)` }}
                   >
                     <div

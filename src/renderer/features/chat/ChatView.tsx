@@ -13,6 +13,7 @@ import { AutoResumeBanner } from '@/features/autoresume/AutoResumeBanner'
 import { AuthHint } from '@/features/onboarding/AuthHint'
 import { Composer } from './Composer'
 import type { ChatTarget } from './model/types'
+import { FindBar } from './FindBar'
 import { MessageList } from './MessageList'
 import { PermissionDialog } from './permission/PermissionDialog'
 
@@ -66,17 +67,38 @@ export function ChatView({ target }: { target: ChatTarget }): React.JSX.Element 
   const cwdExists = useCwdExists(target.cwd)
   const missing = cwdExists === false
   const mirror = useChatStore((s) => s.convs[convId]?.mirror === true)
+  const [find, setFind] = React.useState<{ query: string; index: number } | null>(null)
+  const [findCount, setFindCount] = React.useState(0)
+  const step = (d: number): void =>
+    setFind((f) => (f && findCount ? { ...f, index: (f.index + d + findCount) % findCount } : f))
 
   return (
     <div
       data-testid="chat-view"
       data-conv-id={convId}
       className="ccw-chat relative flex h-full min-h-0 min-w-0 bg-bg-0"
+      onKeyDown={(e) => {
+        // The terminal panel handles its own Ctrl+F (and prevents default) before this bubbles up.
+        if (e.defaultPrevented || !e.ctrlKey || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'f') return
+        e.preventDefault()
+        setFind((f) => f ?? { query: '', index: 0 })
+      }}
     >
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       {has && <LiveEditTab convId={convId} />}
       {has && <HistoryNotice convId={convId} />}
-      {has ? <MessageList convId={convId} cwd={target.cwd} /> : <div className="flex-1" />}
+      {find && (
+        <FindBar
+          query={find.query}
+          index={findCount ? find.index % findCount : 0}
+          count={findCount}
+          onQueryChange={(query) => setFind({ query, index: 0 })}
+          onNext={() => step(1)}
+          onPrev={() => step(-1)}
+          onClose={() => setFind(null)}
+        />
+      )}
+      {has ? <MessageList convId={convId} cwd={target.cwd} {...(find ? { find: { ...find, onCount: setFindCount } } : {})} /> : <div className="flex-1" />}
       {has && (
         // One dock for everything between the chat and the composer. Capped so it never squeezes the chat away;
         // empty panels render nothing, so the dock collapses to zero height.
