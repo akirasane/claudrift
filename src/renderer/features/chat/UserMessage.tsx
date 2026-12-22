@@ -1,6 +1,7 @@
 import * as React from 'react'
 import type { ImageAttachment } from '@shared/ipc'
 import { dataUrl } from './attachments'
+import { CopyMessageButton } from './CopyMessageButton'
 
 export function UserMessage({
   text,
@@ -31,8 +32,9 @@ export function UserMessage({
         </div>
       ) : null}
       {text ? <p className="m-0 whitespace-pre-wrap break-words">{text}</p> : null}
-      {children ? (
-        <div className="absolute right-1.5 top-1.5 opacity-0 transition-opacity duration-fast focus-within:opacity-100 group-hover:opacity-100">
+      {text || children ? (
+        <div className="absolute right-1.5 top-1.5 flex items-center gap-0.5 opacity-0 transition-opacity duration-fast focus-within:opacity-100 group-hover:opacity-100">
+          {text ? <CopyMessageButton text={text} /> : null}
           {children}
         </div>
       ) : null}
