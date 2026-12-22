@@ -1,5 +1,6 @@
 import { Plus, ShieldAlert, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { continueInTerminal, copyResumeCommand } from '@/features/chat/continue-in-terminal'
 import { TabCountdown } from '@/features/autoresume/TabCountdown'
 import { cn } from '@/lib/cn'
 import { isBypass } from '@/features/chat/mode/modes'
@@ -25,6 +26,22 @@ function Tab({ tab, active }: { tab: TabRef; active: boolean }): React.JSX.Eleme
   const close = useWorkspaceStore((s) => s.closeTab)
   const status = tabStatus(conv, unread && !active)
   const title = tabTitle(tab, conv)
+  const [menu, setMenu] = useState<{ x: number; y: number } | undefined>()
+  useEffect(() => {
+    if (!menu) return
+    const hide = (): void => setMenu(undefined)
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') hide()
+    }
+    window.addEventListener('click', hide)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('click', hide)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [menu])
+  const item =
+    'block w-full rounded-xs px-2 py-1 text-left text-base text-fg-2 outline-none hover:bg-bg-3 hover:text-fg focus-visible:bg-bg-3'
   return (
     <div
       role="presentation"
@@ -41,6 +58,10 @@ function Tab({ tab, active }: { tab: TabRef; active: boolean }): React.JSX.Eleme
           e.preventDefault()
           void close(tab.convId)
         }
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault()
+        setMenu({ x: e.clientX, y: e.clientY })
       }}
       onMouseDown={(e) => {
         if (e.button === 1) e.preventDefault() // no autoscroll cursor on middle click
@@ -76,6 +97,21 @@ function Tab({ tab, active }: { tab: TabRef; active: boolean }): React.JSX.Eleme
       >
         <X size={12} aria-hidden />
       </button>
+      {menu && (
+        <div
+          role="menu"
+          aria-label="Tab actions"
+          style={{ position: 'fixed', left: menu.x, top: menu.y }}
+          className="z-50 min-w-44 rounded-sm border border-line bg-bg-2 p-1 shadow-lg"
+        >
+          <button type="button" role="menuitem" className={item} onClick={() => void continueInTerminal(tab.convId)}>
+            Continue in terminal
+          </button>
+          <button type="button" role="menuitem" className={item} onClick={() => void copyResumeCommand(tab.convId)}>
+            Copy resume command
+          </button>
+        </div>
+      )}
       {active && (
         <span
           aria-hidden

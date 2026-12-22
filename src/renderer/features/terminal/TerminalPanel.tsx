@@ -86,11 +86,11 @@ export function TerminalPanel({ cwd, onClose }: { cwd?: string; onClose: () => v
         const target = bash ?? (list.some((s) => s.id === 'gitbash') ? undefined : fallbackTab)
         if (target) {
           st.setActive(target.id)
-          st.setPendingInput(target.id, req.command)
+          st.setPendingInput(target.id, req.commandFor?.(target.shellId) ?? req.command)
           return
         }
         const sh = list.find((s) => s.id === 'gitbash') ?? pickShell(list, st.defaultShell)
-        if (sh) openTab(sh, req.cwd, req.command)
+        if (sh) openTab(sh, req.cwd, req.commandFor?.(sh.id) ?? req.command)
       })
     })
   }, [openTab])

@@ -14,6 +14,7 @@ import {
   X
 } from 'lucide-react'
 import { exportConversation } from '@/features/chat/export-action'
+import { continueInTerminal, copyResumeCommand } from '@/features/chat/continue-in-terminal'
 import { selectIsRunning } from '@/features/chat/model/selectors'
 import type { PaletteCommand } from '@/lib/commands/types'
 import { useChatStore } from '@/stores/chat-store'
@@ -60,6 +61,29 @@ export function buildActionCommands(qc: QueryClient, ctx: { activeConvId?: strin
       disabled: !activeConvId,
       run: () => {
         if (activeConvId) void exportConversation(activeConvId)
+      }
+    },
+    {
+      id: 'action:continue-in-terminal',
+      title: 'Continue in terminal',
+      subtitle: 'Resume this session in the claude CLI',
+      group: 'Actions',
+      keywords: ['cli', 'resume', 'shell'],
+      icon: SquareTerminal,
+      disabled: !activeConvId,
+      run: () => {
+        if (activeConvId) void continueInTerminal(activeConvId)
+      }
+    },
+    {
+      id: 'action:copy-resume-command',
+      title: 'Copy resume command',
+      group: 'Actions',
+      keywords: ['cli', 'resume', 'clipboard'],
+      icon: SquareTerminal,
+      disabled: !activeConvId,
+      run: () => {
+        if (activeConvId) void copyResumeCommand(activeConvId)
       }
     },
     {

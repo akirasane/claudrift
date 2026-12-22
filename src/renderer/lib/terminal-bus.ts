@@ -1,9 +1,13 @@
 // Tiny emitter: chat asks for a command to be typed into a terminal; the terminal panel listens.
 // Frozen contract (P2 plan 2.7): requestRunInTerminal / onRunInTerminal.
 
+import type { ShellId } from '@shared/config'
+
 export interface RunInTerminalRequest {
   cwd: string
   command: string
+  /** Shell-specific text; overrides `command` once the target shell is known. */
+  commandFor?: (shell: ShellId) => string
 }
 
 type Listener = (req: RunInTerminalRequest) => void
